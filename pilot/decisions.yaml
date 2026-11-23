@@ -110,7 +110,7 @@
   tasks:
   - '0.2'
   status: fixed
-  proposed_by: ishan sinha (primary map); 
+  proposed_by: ishan sinha (primary map);
   proposed_on: '2026-11-15'
   fixed_by: ishan sinha
   fixed_on: '2026-11-17'
@@ -692,8 +692,73 @@
   tasks:
   - main
   status: fixed
-  proposed_by: '(ishan sinha)'
+  proposed_by: (ishan sinha)
   proposed_on: '2026-11-17'
   fixed_by: ishan sinha
   fixed_on: '2026-11-17'
   history: *id003
+- id: D34
+  title: Round 2 primary outcome and contrast (Next steps.docx)
+  value:
+    outcome: July + August ET summed (mm), OpenET ensemble; each of the six models as a secondary test
+    pixels: 'baseline-irrigated pixels only: LANID irrigated in >= 4 of 2011-2015 (Kansas), the LANID pixel nearest
+      each OpenET pixel centre'
+    cell_value: mean over the cell's baseline-irrigated pixels with a valid value; missing unless >= 80% of them
+      are valid (the D21 share)
+    thickness: cell mean A over the sample years, capped at 70 m
+    contrast: July-August ET of a field over 20 m minus one over 70 m, per 200 mm more seasonal deficit; expected
+      sign negative
+  reason: Next steps.docx primary test; pixel rule and July+August sum chosen by the user on 2026-11-23. Kansas
+    2016-2024 results under it are exploratory (the Kansas result was seen on 2026-11-17).
+  tasks:
+  - round2
+  status: proposed
+  proposed_by: ishan (choices 2026-11-23)
+  proposed_on: '2026-11-23'
+  fixed_by: null
+  fixed_on: null
+  history: &id004 []
+- id: D35
+  title: WIMAS panel, Kansas 2011-2023 (round 2)
+  value:
+    rights: irrigation (IRR), groundwater (G), appropriated or vested; WIMAS right-to-point downloads of 2026-11-22/23
+      (pilot test/WIMAS/raw)
+    unit: points of diversion joined by shared water rights (connected groups, so a point serving several rights
+      is counted once)
+    use: AF_USED_IRR and ACRES per point and year from the KGS points-of-diversion table, summed per unit
+    outcomes: irrigated acres / the unit's largest reported acres; withdrawal (acre-feet); applied depth mm = acre-feet
+      per acre x 304.8
+    flags: missing year, zero use, use without acres, depth above 1000 mm, duplicate point records
+    departures: 'no places of use (not public in bulk): the quarter section holding each point stands for it; no
+      reported crop: corn units = linked cell corn in >= 2 of 2013-2015 (D05, CDL)'
+  reason: Next steps.docx Stage 2 WIMAS panel; places of use and crop by right were not obtainable in time (KDA-DWR
+    site inaccessible; no public bulk files), recorded here before any WIMAS result is computed.
+  tasks:
+  - round2
+  status: proposed
+  proposed_by: ishan (choices 2026-11-23)
+  proposed_on: '2026-11-23'
+  fixed_by: null
+  fixed_on: null
+  history: *id004
+- id: D36
+  title: Pumping limits in force (round 2)
+  value:
+    lemas:
+    - Sheridan 6
+    - GMD 4 district-wide
+    - Wichita County
+    source_list: Kansas Legislative Research Department, Local Enhanced Management Areas (read 2026-11-23); Rattlesnake/Quivira
+      not approved (discontinued 2019)
+    in_force: cell inside the boundary in a year on or after its start
+    boundaries_and_dates: 'PENDING: from the KDA-DWR orders (pages inaccessible from here); until then not used'
+  reason: Next steps.docx pumping-limit terms; the boundaries and start dates are to be taken from the orders before
+    the pumping-limit models are run.
+  tasks:
+  - round2
+  status: proposed
+  proposed_by: ishan (choices 2026-11-23)
+  proposed_on: '2026-11-23'
+  fixed_by: null
+  fixed_on: null
+  history: *id004
