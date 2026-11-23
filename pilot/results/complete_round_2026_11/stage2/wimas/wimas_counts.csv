@@ -1,0 +1,15 @@
+step,n
+"link rows, 37 study counties",48783
+"IRR, groundwater, A/V right-point pairs",48030
+points serving more than one right,7609
+units,21205
+"duplicate point records (dropped, all copies)",0
+linked points found in the use table,32565
+linked points NOT in the use table,5615
+units with a clear one-cell link,14138
+units with thickness,17018
+corn units,5862
+unit-years flagged: missing,0
+unit-years flagged: zero_use,50072
+unit-years flagged: use_no_acres,35
+unit-years flagged: depth_gt_1000,272

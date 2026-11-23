@@ -20,37 +20,37 @@ Run:  PILOT_RUN_MODE=main python -m pilot.phase3.wimas_panel
 
 | step | n |
 |---|---|
-| link rows, 35 study counties | 46296 |
-| IRR, groundwater, A/V right-point pairs | 45543 |
-| points serving more than one right | 7150 |
-| units | 20273 |
+| link rows, 37 study counties | 48783 |
+| IRR, groundwater, A/V right-point pairs | 48030 |
+| points serving more than one right | 7609 |
+| units | 21205 |
 | duplicate point records (dropped, all copies) | 0 |
-| linked points found in the use table | 31009 |
-| linked points NOT in the use table | 5330 |
-| units with a clear one-cell link | 13564 |
-| units with thickness | 16360 |
-| corn units | 5757 |
+| linked points found in the use table | 32565 |
+| linked points NOT in the use table | 5615 |
+| units with a clear one-cell link | 14138 |
+| units with thickness | 17018 |
+| corn units | 5862 |
 | unit-years flagged: missing | 0 |
-| unit-years flagged: zero_use | 46122 |
-| unit-years flagged: use_no_acres | 33 |
-| unit-years flagged: depth_gt_1000 | 258 |
+| unit-years flagged: zero_use | 50072 |
+| unit-years flagged: use_no_acres | 35 |
+| unit-years flagged: depth_gt_1000 | 272 |
 
-Clean unit-years (no flag): 181256 of 227669; units 14885; with a clear cell link 137692.
+Clean unit-years (no flag): 187742 of 238121; units 15461; with a clear cell link 142029.
 
 ## Applied depth of clean unit-years by year (mm)
 
 | year | count | 25% | 50% | 75% |
 |---|---|---|---|---|
-| 2011 | 1.42e+04 | 324 | 442 | 549 |
-| 2012 | 1.41e+04 | 323 | 426 | 520 |
-| 2013 | 1.41e+04 | 233 | 336 | 460 |
-| 2014 | 1.41e+04 | 241 | 330 | 432 |
-| 2015 | 1.4e+04 | 221 | 315 | 404 |
-| 2016 | 1.4e+04 | 192 | 285 | 378 |
-| 2017 | 1.39e+04 | 209 | 302 | 396 |
-| 2018 | 1.39e+04 | 193 | 279 | 367 |
-| 2019 | 1.37e+04 | 162 | 258 | 365 |
-| 2020 | 1.38e+04 | 236 | 323 | 419 |
-| 2021 | 1.38e+04 | 232 | 329 | 422 |
-| 2022 | 1.39e+04 | 315 | 419 | 513 |
-| 2023 | 1.38e+04 | 211 | 305 | 396 |
+| 2011 | 1.47e+04 | 316 | 437 | 545 |
+| 2012 | 1.46e+04 | 318 | 423 | 518 |
+| 2013 | 1.46e+04 | 231 | 334 | 457 |
+| 2014 | 1.46e+04 | 239 | 328 | 430 |
+| 2015 | 1.46e+04 | 218 | 311 | 401 |
+| 2016 | 1.45e+04 | 189 | 282 | 375 |
+| 2017 | 1.44e+04 | 205 | 299 | 394 |
+| 2018 | 1.44e+04 | 190 | 275 | 365 |
+| 2019 | 1.42e+04 | 158 | 253 | 362 |
+| 2020 | 1.43e+04 | 231 | 319 | 415 |
+| 2021 | 1.43e+04 | 226 | 324 | 419 |
+| 2022 | 1.44e+04 | 308 | 415 | 510 |
+| 2023 | 1.42e+04 | 206 | 301 | 393 |

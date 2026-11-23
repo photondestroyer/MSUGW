@@ -751,7 +751,12 @@
     source_list: Kansas Legislative Research Department, Local Enhanced Management Areas (read 2026-11-23); Rattlesnake/Quivira
       not approved (discontinued 2019)
     in_force: cell inside the boundary in a year on or after its start
-    boundaries_and_dates: 'PENDING: from the KDA-DWR orders (pages inaccessible from here); until then not used'
+    boundaries_and_dates:
+      Sheridan 6: KGS layer (255 km2); in force continuously from 2013 (2013-2017, 2018-2022, 2023-2027)
+      GMD 4 district-wide: GMD 4 boundary (its ten counties); in force continuously from 2018 (2018-2022, 2023-2027)
+      Wichita County: the Wichita County boundary; in force 2021-2025 (order of 2 February 2021)
+      status: Sheridan 6 and GMD 4 dates confirmed 2026-11-23 from KDA-DWR pages as indexed by a web search and
+        GMD 4 documents (gmd4.org); Wichita County 2021-2025 still unconfirmed; GMD 4 boundary taken as the district
   reason: Next steps.docx pumping-limit terms; the boundaries and start dates are to be taken from the orders before
     the pumping-limit models are run.
   tasks:

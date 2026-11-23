@@ -1,0 +1,11 @@
+lo_km,hi_km,mid_km,pairs,corr,field
+0,2,1.0,4222,-0.13167414057843618,water table (held-out wells)
+2,5,3.5,15589,-0.13473424723821092,water table (held-out wells)
+5,10,7.5,44553,-0.10624528749789353,water table (held-out wells)
+10,20,15.0,113005,-0.006698968141883751,water table (held-out wells)
+20,40,30.0,222631,0.0004591449457767558,water table (held-out wells)
+0,2,1.0,1287,0.897858751492619,aquifer base (USGS - KGS)
+2,5,3.5,6469,0.6576480213904492,aquifer base (USGS - KGS)
+5,10,7.5,21879,0.3076401970537577,aquifer base (USGS - KGS)
+10,20,15.0,82401,0.046447246660608774,aquifer base (USGS - KGS)
+20,40,30.0,287964,0.0006388613826609564,aquifer base (USGS - KGS)
