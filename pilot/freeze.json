@@ -40,10 +40,10 @@
   "D35",
   "D36"
  ],
- "decisions_sha256": "326fe665a2236f2188d825f527ecc545b9efbd4f53fbc6593eb630637de26aba",
- "code_commit": "22c4a0dad762bf6f064b50f8c05d3e3c2a79498d",
- "tag": "pilot-freeze-2026-11-23-dev1",
- "deviation": "proposed_by fields edited after the freeze (blanked in 60ea248, filled with 'ishan'); no decision value changed",
+ "decisions_sha256": "851f1ed7e864b235ceec5301f4bff108d674704bd3ae8a13b7d4c5a0d1b50927",
+ "code_commit": "956b755729cad35d1858186815a131ac1639436d",
+ "tag": "pilot-freeze-2026-11-23-dev2",
+ "deviation": "D34-D36 (proposed) added and updated for round 2; no fixed decision changed",
  "history": [
   {
    "frozen_on": "2026-11-17",
@@ -88,6 +88,53 @@
    "code_commit": "927af99a3f26c71fb2abf4acf3de54b7fc3ee84c",
    "tag": "pilot-freeze-2026-11-17",
    "deviation": null
+  },
+  {
+   "frozen_on": "2026-11-23",
+   "by": "ishan sinha",
+   "supervisor": "ishan sinha",
+   "decisions": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "D17",
+    "D18",
+    "D19",
+    "D20",
+    "D21",
+    "D22",
+    "D23",
+    "D24",
+    "D25",
+    "D26",
+    "D27",
+    "D28",
+    "D29",
+    "D30",
+    "D31",
+    "D32",
+    "D33",
+    "D34",
+    "D35",
+    "D36"
+   ],
+   "decisions_sha256": "326fe665a2236f2188d825f527ecc545b9efbd4f53fbc6593eb630637de26aba",
+   "code_commit": "22c4a0dad762bf6f064b50f8c05d3e3c2a79498d",
+   "tag": "pilot-freeze-2026-11-23-dev1",
+   "deviation": "proposed_by fields edited after the freeze (blanked in 60ea248, filled with 'ishan'); no decision value changed"
   }
  ]
 }
