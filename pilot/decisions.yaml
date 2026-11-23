@@ -712,11 +712,11 @@
     2016-2024 results under it are exploratory (the Kansas result was seen on 2026-11-17).
   tasks:
   - round2
-  status: proposed
+  status: fixed
   proposed_by: ishan (choices 2026-11-23)
   proposed_on: '2026-11-23'
-  fixed_by: null
-  fixed_on: null
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-23'
   history: &id004 []
 - id: D35
   title: WIMAS panel, Kansas 2011-2023 (round 2)
@@ -735,11 +735,11 @@
     site inaccessible; no public bulk files), recorded here before any WIMAS result is computed.
   tasks:
   - round2
-  status: proposed
+  status: fixed
   proposed_by: ishan (choices 2026-11-23)
   proposed_on: '2026-11-23'
-  fixed_by: null
-  fixed_on: null
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-23'
   history: *id004
 - id: D36
   title: Pumping limits in force (round 2)
@@ -756,9 +756,9 @@
     the pumping-limit models are run.
   tasks:
   - round2
-  status: proposed
+  status: fixed
   proposed_by: ishan (choices 2026-11-23)
   proposed_on: '2026-11-23'
-  fixed_by: null
-  fixed_on: null
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-23'
   history: *id004
