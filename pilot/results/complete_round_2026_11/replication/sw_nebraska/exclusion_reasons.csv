@@ -1,0 +1,9 @@
+reason,cells
+not rainfed: not cropland,25866
+not rainfed: irrigated in 2011-2015,15133
+"irrigated, not cohort: irrigated < 4 of 2011-2015",2634
+"irrigated, not cohort: surface water",1970
+"irrigated, not cohort: corn < 2 of 2013-2015",1647
+not rainfed: irregular cell,606
+"irrigated, not cohort: irregular cell",169
+"irrigated, not cohort: irrigation maps disagree",4

@@ -1,0 +1,11 @@
+lo_km,hi_km,mid_km,pairs,corr,field
+0,2,1.0,1215,-0.09841121219182147,water table (held-out wells)
+2,5,3.5,8717,-0.11284772349181356,water table (held-out wells)
+5,10,7.5,27547,-0.007933310916262617,water table (held-out wells)
+10,20,15.0,86447,-0.018700262576578145,water table (held-out wells)
+20,40,30.0,276072,-0.00746132506728422,water table (held-out wells)
+0,2,1.0,2859,0.9385954504277925,aquifer base (base - second surface)
+2,5,3.5,9476,0.756991742433688,aquifer base (base - second surface)
+5,10,7.5,27195,0.48246810271239643,aquifer base (base - second surface)
+10,20,15.0,86798,0.14973778753661188,aquifer base (base - second surface)
+20,40,30.0,273672,0.0337898660117914,aquifer base (base - second surface)

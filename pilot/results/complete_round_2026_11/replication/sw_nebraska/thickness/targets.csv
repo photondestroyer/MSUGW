@@ -1,0 +1,6 @@
+target,target_value,observed
+"cohort cells within 8 km of a measured well, worst panel year",0.6,0.6542151162790698
+counties with >= 50 cells in both thin and thick thirds,15.0,1.0
+thin-to-thick difference / its SE,3.0,7.241366248578529
+cohort cell-years with poor thickness (excluded),,0.2056686046511628
+cohort cells with a usable mean A (2016-2024),,6736.0

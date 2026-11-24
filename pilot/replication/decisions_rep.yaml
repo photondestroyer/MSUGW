@@ -1,0 +1,370 @@
+# Decision log for the Texas High Plains and SW Nebraska replication (round 2, analysis_plan.md).
+# Separate from the Kansas log (pilot/decisions.yaml), which this analysis never edits: every Kansas decision
+# D01-D36 applies to Texas and Nebraska as it stands in that log (R00), unless an entry below replaces it for
+# these two regions. Same schema and tools as the Kansas log (pilot/decisions.py with path=this file):
+#   python -c "from pilot import decisions as D; D.fix(['R01'], by='<name>', path='pilot/replication/decisions_rep.yaml')"
+# Entries are `proposed` until fixed by the analyst. All were settled before any Texas or Nebraska ET was read.
+- id: R00
+  title: Inheritance from the Kansas log
+  value:
+    kansas_log: pilot/decisions.yaml
+    kansas_log_md5: 0320a2f8c931e2aa2fe896342a45fcb7
+    rule: every Kansas decision D01-D36 applies as written unless an R entry replaces it for Texas / Nebraska
+  reason: One set of rules across the three samples; the replication's own choices are listed here and nowhere else,
+    so the Kansas analysis and its freeze stay independent of this work.
+  tasks:
+  - all replication tasks
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R01
+  title: Regions and OpenET tiles
+  value:
+    counties: frozen county layer, column region (texas_high_plains 49, sw_nebraska 13)
+    tiles: pilot/replication/regions.py (frames overlapping the counties by > 1 km2)
+    tiles_without_data: left out (OpenET coverage.json has_data false; z13e05n28)
+    overlapping_zone_tiles: read jointly; a cell takes its pixels from whichever tile holds them
+  reason: z13e05n28 lies east of the UTM zone-13 edge and OpenET serves that ground from zone-14 tiles; the 13 Nebraska
+    counties are wholly on tiles with data. Per cell, 99.6% (Texas) and 98.9% (Nebraska) of in-aquifer cells have
+    an observation in July 2020 when tiles are combined.
+  tasks:
+  - regions
+  - check_inputs
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R02
+  title: Cells, Nebraska
+  value:
+    source: BLM CadNSDI PLSS First Division sections (downloaded 2026-11-23)
+    split: as D03
+  reason: Nebraska is PLSS land, so the Kansas cell rule applies unchanged.
+  tasks:
+  - rep_cells
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R03
+  title: Cells, Texas
+  value:
+    source: RRC original land-survey polygons, West and North (downloaded 2026-11-23)
+    quarter_min_ha: 220
+    quarter_max_ha: 300
+    quarter_min_fill: 0.97
+    grid_m: 805
+    elsewhere: 805 m EPSG:5070 grid clipped to the counties and to the quartered sections
+    regular: D03 area range (55-75 ha) for both kinds of cell
+  reason: Texas has no PLSS. A clean one-mile section (259 ha) is quartered like a PLSS section; 220-300 ha is the
+    section range implied by D03's quarter range, and a fill (area / minimum rotated rectangle) of 0.97 keeps out
+    notched or multi-part tracts. Elsewhere a half-mile grid gives cells of a quarter-section's size. Each cell
+    records its source.
+  tasks:
+  - rep_cells
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R04
+  title: Cohort crop test
+  value:
+    corn_test:
+      texas_high_plains: false
+      sw_nebraska: true
+  reason: Texas cohort = irrigated >= 4 of 2011-2015, any crop; Nebraska keeps D05 (corn >= 2 of 2013-2015). In
+    Texas only 3,411 of 18,666 cells irrigated >= 4 of 2011-2015 grew corn; the corn test kept 2,737 cohort cells
+    in the northern Panhandle and left the cotton counties of the Southern High Plains, where the aquifer is thinner,
+    with 0-2 cells each. Corn years x D stays in every model; results also by crop class. analysis_plan.md section
+    10.
+  tasks:
+  - rep_cells
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R05
+  title: Surface-water flag sources (replaces the WIMAS source of D09; radius 1.6 km kept)
+  value:
+    texas_high_plains: TCEQ Water Rights Viewer points of a diversion type (not reservoirs, discharge or release
+      points, not wells) whose right lists agriculture in the Water Use table (2009-2024)
+    sw_nebraska: the state's Surface Water Rights land tracts (DWEE SurfaceWaterRightsBoundaries40AcresExternal,
+      40-acre tracts each irrigated under a surface-water right); a cell is served by surface water when it overlaps
+      a tract of an irrigation right that is Active or Pending (tracts of any status, a sensitivity)
+  reason: WIMAS covers Kansas only. TCEQ records irrigation as "agriculture" and its use table starts in 2009; "agriculture
+    listed" is the counterpart of WIMAS ACRES > 0 (an authorised irrigation right). Nebraska, the state points of
+    diversion (DWEE, on dweegis.nebraska.gov and gis.ne.gov) could not be reached from the analysis machine nor
+    from Google Colab (connection failures and timeouts, 2026-11-23/24), so canals replace them - the named NHD
+    canals in the box are the irrigation systems (Cambridge, Culbertson, Meeker, Bartley, Gothenburg, Cozad, Keith-Lincoln,
+    Paxton, Franklin); a few drainage ditches are included, which errs toward excluding cells. analysis_plan.md
+    section 10.
+  tasks:
+  - rep_cells
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history:
+  - value:
+      sw_nebraska: DWEE surface-water points of diversion, once on disk
+    replaced_on: '2026-11-24'
+    replaced_by: ishan
+    reason_for_change: DWEE hosts unreachable (here and from Colab); NHD canals chosen by the analyst.
+  - value:
+      sw_nebraska: NHD canal / ditch flowlines within 1.6 km
+    replaced_on: '2026-11-24'
+    replaced_by: ishan
+    reason_for_change: The DWEE hosts were blocked by the internet provider (reachable over another network). Diversion
+      points proved a poor proxy in Nebraska - canal headgates lie far from the fields they serve (372 irrigated
+      cells within 1.6 km of an active irrigation diversion, against 2,165 within 1.6 km of a canal) - and the state's
+      water-right land tracts map the delivered land itself, which is what D09's reason (a lateral reaching neighbouring
+      quarters) is about. Chosen by the analyst before any ET was read.
+- id: R06
+  title: Wells and water levels (replaces the sources of D22; its months, status and codes kept)
+  value:
+    nwis: January-April, status Static, every state, within 40 km (D23 max_km) of the region's counties
+    twdb_gwdb_texas: January-April, STATUS Publishable, and no remark mentioning pumping ("Pumping-level measurement",
+      "Well pumped recently", "Well pumping")
+    aquifer_code: 11* or 12*; blank kept inside the HPA polygon (hp_bound2010)
+    per_well_year: median of the season's measurements
+    duplicates: a TWDB well-year within 50 m of an NWIS well of the same year is dropped (NWIS record kept)
+    land_surface: GLO30 DEM at the well (D22)
+  reason: KGS wells and the KGS extent layer exist only for Kansas. NWIS holds Texas pre-season levels only to 2015,
+    so Texas 2016-2024 needs the TWDB Groundwater Database. Wells across state lines within the kriging radius support
+    cells near the border.
+  tasks:
+  - rep_thickness
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R07
+  title: Water-table interpolation and poor estimates
+  value:
+    D23: unchanged
+    D25: unchanged (its SE limit was revisited on 2026-11-24 and kept at 15 m, R09)
+  reason: 'Kept as in Kansas by the analyst (2026-11-23); the SE limit revisited and kept on 2026-11-24 (R09). with
+    this known before any Nebraska ET was read: the Nebraska held-out errors are heavy-tailed (RMSE 14.3 m, median
+    |error| 4.5 m), so the one-per-year SE calibration of D23 gives a median SE of A of 15.1 m and the D25 SE limit
+    (15 m) flags 41% of Nebraska cohort cell-years (53% poor in all; 5,822 cohort cells keep a usable mean A). Texas
+    (NWIS + TWDB, held-out RMSE 13.3 m; base SE by county 4.2-23.9 m, median 10.4 m at cohort cells): 82% of cohort
+    cell-years poor (SE > 15 m 52%, A <= 0 or unknown 13%, third-confidence 13%, nearest well > 8 km 4%); 88% of
+    the thick third fails the SE limit; 4,714 of 13,827 cohort cells keep a usable mean A; no county has 50 cells
+    in both thirds.'
+  tasks:
+  - rep_thickness
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history:
+  - value:
+      D23: unchanged
+      D25: unchanged
+    replaced_on: '2026-11-24'
+    replaced_by: ishan
+    reason_for_change: D25's SE limit revisited for the replication only (R09); thickness only, no ET read.
+- id: R13
+  title: Pumping limit in force, Texas and Nebraska (the counterpart of D36's LEMAs)
+  value:
+    counts: a mandatory annual per-acre volumetric cap of at most 2 acre-feet (24 in) per acre per year, in force
+      in that year at the cell; not well spacing, metering, pumping-rate (gpm) limits or moratoria; not caps above
+      2 acre-feet (they cannot bind - crop use is well below)
+    texas_boundaries: TWDB GCD shapefile (TCEQ data, November 2019)
+    texas:
+      High Plains UWCD No.1: 1.50 acre-feet per contiguous acre, from 2015-01-01 (Rules 2023, 5.2) - in force 2016-2024
+      North Plains GCD: 1.5 acre-feet per acre of the production unit (Rules adopted 2015-04-14, 6.1, via the Internet
+        Archive; Management Plan 2018; Rules 2025, 6.1) - in force 2016-2024
+      Panhandle GCD: maximum allowable volume 1 acre-foot per contiguous acre per year, four-year average (Rules
+        2026, 1(r) and 4.2; Management Plan 2024) - start year not found; coded from the earliest dated source stating
+        it, 2024 (12 usable cohort cells)
+      South Plains UWCD: 5 gpm per acre only (Rules 2009, 6.1) - no cap
+      Sandy Land UWCD: 4 acre-feet per acre (Rules 2022, 6.0(c)) - above 2 acre-feet, not counted
+      Mesa UWCD: 4 acre-feet per acre (Rules 2006, 6.1(B)) - above 2 acre-feet, not counted
+      Llano Estacado UWCD: 10 gpm and 16.13 acre-feet per contiguous acre (Rules, 7.1) - above 2 acre-feet, not
+        counted
+      no GCD / other districts: no cap
+    nebraska_boundaries: state NRD boundary service (gis.ne.gov NaturalResourcesDistrictBoundaries, 23 NRDs, downloaded
+      2026-11-24 over another network)
+    nebraska:
+      Upper Republican NRD: allocation 65 in per 5 years (13 in/yr) to 2022, 62.5 in per 5 years (12.5 in/yr) 2023-2027
+        (URNRD groundwater-management page; Republican Basin-Wide Plan annual reports 2023 and 2024); an allocation
+        since about 1980 (Basin-Wide Plan management-history appendix, 2018) - in force 2016-2024
+      Middle Republican NRD: 60 in per 5 years (12 in/yr), hard cap 15 in/yr, 2023-2027 (annual reports 2023, 2024);
+        allocations in the 2018 history chart - in force 2016-2024
+      Lower Republican NRD: 45 in per 5 years (9 in/yr), 2023-2027 (annual reports); 9 in/yr since 2008 - in force
+        2016-2024
+      Tri-Basin NRD: Union Township (Union precinct, Gosper County; Census county subdivision, 92.9 km2) only -
+        9 in/yr ("current allocation of nine inches per acre per year in Union Township in Gosper County", Tri-Basin
+        Republican IMP reports for 2020 and 2024; Union Township in the 2018 allocation-history chart; a Phase III
+        quantity area, Tri-Basin GMA Rules 8.5) - in force 2016-2024; the rest of Tri-Basin - no cap
+      Twin Platte NRD: allocations only for NCORPE project wells (Rules 2017, 3.9) - no cap on fields
+      Central Platte NRD: allocations only in Phase IV areas, none in 2016-2024 (Rules 2024, D.5.1) - no cap
+      Lower Loup NRD: none (GMA Rules 2024) - no cap
+  reason: Kansas used LEMAs, which are mandatory volumetric caps; the counterpart is a cap that can bind, decided
+    by the analyst before any ET (2026-11-24). Most Texas cohort cells (2,764 of 3,526 usable) are in High Plains
+    UWCD, whose 1.5 acre-feet cap was in force in every panel year. Several Nebraska sources were unreachable from
+    the analysis network (the Upper Republican NRD host returned an ISP block certificate, domain.block.excitel.in).
+  tasks:
+  - limits
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-24'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R12
+  title: Water-table method for Texas and Nebraska (replaces D23's method for the replication; D23's 95% kept)
+  value:
+    method: external drift (A) - wte = S + regression kriging on land surface (D23 neighbours, max_km) of wte -
+      S
+    S:
+      texas_high_plains: TWDB HPAS v2 Ogallala head, 2020
+      sw_nebraska: Haacker et al. water table, 2016 (grid in feet, converted)
+    se: one scale per region, D23 95% coverage, from held-out wells first measured after S's year and more than
+      1 km from every older well (the only wells independent of S)
+  reason: Chosen on held-out water-table error alone (kriging_test.py, 2026-11-24; no ET read), the criterion stated
+    before the comparison - lower error on wells S could not contain. Wells new after S and more than 1 km from
+    older wells - Texas 185 wells, 330 values - RMSE 16.1 m (D23 17.8), median |error| 5.6 m (D23 7.3); Nebraska
+    132 wells, 277 values - median 1.5 m (D23 4.7), RMSE about 52 m for every method (a few outlier wells). Change
+    kriging (B) was not better than D23 (Texas strict RMSE 18.3 m) and was not adopted. A first test on all held-out
+    wells overstated A (S contains each old well's own level; in Texas 40% of new wells lie within 100 m of an older
+    one). Consequence - usable cohort cells Texas 3,866 -> 3,526 (A's honest SE, calibrated on the hard far-from-wells
+    cases, is larger - median 13.4 m against D23's 11.8 m), Nebraska 4,522 -> 6,360 (SE 2.5 m). Residual risk -
+    Haacker used state / NRD records as well as NWIS, so a well new to NWIS after 2016 may be an older NRD well
+    already in S; the Nebraska gain may be partly leakage.
+  tasks:
+  - rep_thickness
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-24'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R11
+  title: Kansas 2011-2015 sample (OpenET v2.0; admitted by the version check)
+  value:
+    cells: Kansas Task 0.2 quarter sections (D03, D09 WIMAS, regularity as Kansas)
+    cohort: LANID irrigated >= 4 of 2006-2010 (D04), LANID known all five years, LANID / AIM-HPA agreement (D06),
+      corn >= 2 of 2008-2010 (D05)
+    rainfed: cropland in every year 2008-2010 (CDL begins 2008), irrigated <= 2% in every year 2006-2010 in both
+      maps
+    controls: root-zone storage; corn years 2008-2010
+    thickness: frozen Check 2.4 cell-years 2011-2015; thirds re-cut on this cohort's 2011-2015 mean (D26); poor
+      re-flagged with those cuts (D25, 15 m)
+    panel: 2011-2015; deficit D01 2011-2015
+  reason: The Kansas rules shifted five years, as analysis_plan section 2 states (cohort labels 2006-2010). The
+    version check (2016 and 2022 only) passed for the cohort, v2.1 - v2.0 mean +2.3 mm (0.7%), slope on Abar -0.013
+    mm per m [-0.034, +0.007]. Adaptation, CDL starts in 2008, so the corn test (two of three years) uses 2008-2010,
+    the same length as 2013-2015, and the rainfed cropland test covers 2008-2010 only. The 2006-2010 labels and
+    LANID 2011-2020 irrigation were seen in the extensive-margin fallback (2026-11-18), no ET.
+  tasks:
+  - ks_2011_2015
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-24'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R10
+  title: Thickness error of the capped Abar (support sheet reliability and corrected estimates)
+  value:
+    error: min(A, 70) - min(A - u, 70), u drawn per cell as Stage 1 (region's own correlograms)
+  reason: 'The models use Abar capped at 70 m; a field well above 70 m has essentially no error in the capped value.
+    Drawing the error on the uncapped scale (as done for Kansas, where few cells exceed 70 m) gave diag(G)/diag(S)
+    above 1 in Nebraska (Option A 1.47, B 0.30), an impossible value because most Nebraska cohort cells (4,858 of
+    5,822) exceed 50 m; through the cap it is 0.46 and 0.10. Texas barely changes (A 4.34 -> 4.31, B 1.13 -> 1.12):
+    there the assumed error (SE of A about 16 m, from the D23 calibration on heavy-tailed held-out errors whose
+    median is 5.4 m) exceeds the observed within-county spread of Abar, so under analysis_plan section 7 Texas gets
+    the uncorrected test only. Thickness and design only, no Texas or Nebraska ET read.'
+  tasks:
+  - support_sheet
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-24'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history: []
+- id: R09
+  title: Poor thickness, SE limit for the replication (D25 kept)
+  value:
+    max_se_m: 15
+    applies_to: both regions (D25 as in Kansas)
+  reason: 'The limit is tied to the test, not to a region: the primary contrast is fixed at 20 m vs 70 m in every
+    region, so the precision a cell-year needs does not depend on where a region''s thirds fall. The thirds are
+    for display (D26) and the models use Abar as continuous; how much signal a region''s thickness carries is judged
+    by the projected reliability on its support sheet (analysis_plan section 7), not by a per-cell screen. A thirds-scaled
+    limit (thin cut / 1.96: Nebraska 36.4 m, Texas 5.4 m) was proposed and withdrawn on the same day, before any
+    ET was read (history). With 15 m: Texas 4,714 and Nebraska 5,822 cohort cells keep a usable mean A.'
+  tasks:
+  - rep_thickness
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-24'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history:
+  - value:
+      max_se_m: the region's thin cut / 1.96 (Nebraska 36.4 m, Texas 5.4 m)
+    replaced_on: '2026-11-24'
+    replaced_by: ishan
+    reason_for_change: 'Withdrawn before any ET was read. It applied D25''s reason (95% interval no wider than the
+      thin third) per region, which judges whether a single field can be placed in its third. The test does not
+      need that: it uses Abar continuously, capped at 70 m. Computed on thickness only, the error share of the spread
+      of capped Abar is 0.31-0.60 in Texas and 0.40-1.10 in Nebraska, yet the rule removed every Texas cohort cell
+      (limit 5.4 m against a base SE of about 10 m) and loosened Nebraska (poor 53% -> 12%).'
+- id: R08
+  title: Aquifer base and its uncertainty (replaces D24's base and grouping; its share kept)
+  value:
+    base:
+      sw_nebraska: USGS bottom of the High Plains aquifer (11HGHPLN)
+      texas_high_plains: TWDB HPAS v2 GAM, Ogallala layer, 2020 head minus 2020 saturated thickness (NaN where dry)
+    second_surface:
+      sw_nebraska: Haacker et al. AqBase_m
+      texas_high_plains: USGS bottom (11HGHPLN)
+    se: 1.4826 x MAD of (base - second surface) by county, times sqrt(D24 kgs_variance_share = 0.5)
+  reason: The KGS base and the GMDs exist only in Kansas. USGS SIM 3310 covers only Platte-valley strips of Keith
+    and Lincoln, so one surface (Haacker) is used across Nebraska (analysis_plan.md section 10). The robust USGS
+    - second surface spread is 12.7 m (Nebraska) and 14.2 m (Texas, with TWDB or Haacker alike). Texas takes TWDB
+    as the base (2026-11-24); 12.9% of Texas cohort cell-years put the kriged water table below the USGS base (A
+    <= 0), and 84% of those are positive on the TWDB base, so the USGS surface (1998) looks too high in the Southern
+    High Plains; TWDB HPAS (2025) is the more recent, locally built surface, as KGS is in Kansas. The SE is the
+    same either way (it is the spread between the two). Thickness only, no ET read. Outcome, A <= 0 or unknown 12.9%
+    -> 6.6% of Texas cohort cell-years; thirds 10.6 / 28.0 m -> 13.5 / 27.5 m, so third-confidence failures rose
+    12.6% -> 18.8%; cohort cells with a usable mean A 4,714 -> 4,305 (over 50 m 282 -> 357); thin-to-thick difference
+    / SE 2.54 -> 2.91. Checked against driller logs (2026-11-24, base_check_tx.py, no ET read), 34,096 TWDB Submitted
+    Driller Reports in the 49 counties with a "red bed" pick (pick noise about 3 m from picks under 500 m apart);
+    TWDB error bias +1.8 m, own SD 8.7 m (wells drilled 2024 on, independent of the 2025 TWDB build, +3.1 m and
+    8.5 m); USGS bias +3.3 m, SD 17.9 m. So the TWDB base is about twice as accurate as USGS, and the assigned base
+    SE (median 9.6 m by county) is close to the measured TWDB error; it is kept. Large positive county biases (Terry,
+    Lynn, Yoakum, Hartley, Hockley, Cochran) are where Cretaceous rock lies between the Ogallala and the red beds,
+    so there the red-bed rule picks the wrong contact.
+  tasks:
+  - rep_thickness
+  status: fixed
+  proposed_by: ishan
+  proposed_on: '2026-11-23'
+  fixed_by: ishan sinha
+  fixed_on: '2026-11-24'
+  history:
+  - value:
+      base: USGS bottom (both regions)
+      second_surface: Haacker (Nebraska), TWDB HPAS GAM (Texas)
+    replaced_on: '2026-11-24'
+    replaced_by: ishan
+    reason_for_change: Texas base switched to TWDB HPAS (USGS becomes the second surface); see reason.

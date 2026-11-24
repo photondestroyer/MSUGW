@@ -1,0 +1,2 @@
+observed_se_mm,simulated_se_without_county_term_mm,county_slope_sd,simulated_se_calibrated_mm,irr_sd_total,irr_sd_block_year,irr_sd_cell,irr_sd_rest,rainfed_sd_total,rainfed_sd_block_year,rainfed_sd_cell,rainfed_sd_rest
+2.5476792850091425,1.9207882391972506,0.0008907470703124999,2.588847712663268,48.393685052797984,18.080554538969043,1.3516195851515223,44.8688692196472,47.01779564793304,14.53104300262467,1.1659928060891995,44.70080936205532

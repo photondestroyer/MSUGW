@@ -27,7 +27,7 @@ REGIONS = {
     "sw_nebraska": dict(
         label="SW Nebraska", short="NE", counties=13,
         openet_folder="OPENET_v2_1_monthly_30m_tiles_NE_rep",
-        new_tiles=["z13e04n28", "z13e04n29", "z13e05n28", "z14e01n29", "z14e02n29", "z14e02n30", "z14e03n29",
+        new_tiles=["z13e04n28", "z13e04n29", "z14e01n29", "z14e02n29", "z14e02n30", "z14e03n29",
                    "z14e03n30"],
         shared_tiles=["z14e01n28", "z14e02n28"],
         box=(-104.08, 38.50, -97.17, 43.25)),
@@ -44,11 +44,17 @@ def derive(counties_gpkg, frames_json, buffer_m=168000.0, min_km2=1.0):
     """Region -> (tiles overlapping its counties, lon/lat box of counties + buffer). 'kansas' uses the study
     counties. Returns {region: dict(tiles=[(tile, km2)], box=(lon0, lat0, lon1, lat1))}."""
     import json
+    import os
     import geopandas as gpd
     import numpy as np
     import shapely
     g = gpd.read_file(counties_gpkg).to_crs(5070)
     frames = json.load(open(frames_json))["frames"]
+    # coverage.json beside frames.json: OpenET has no images for some frames (z13e05n28 lies east of the zone-13
+    # edge and is served by zone-14 tiles), so those are left out
+    cov = json.load(open(os.path.join(os.path.dirname(frames_json), "coverage.json")))
+    cov = cov.get("tiles", cov)
+    frames = {k: f for k, f in frames.items() if cov.get(k, {}).get("has_data", True)}
     out = {}
     for reg in ("kansas", *REGIONS):
         sel = g[(g.region == reg) & (g.study.astype(bool) if reg == "kansas" else True)]

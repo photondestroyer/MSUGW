@@ -1,0 +1,18 @@
+item,value
+cohort cells with usable thickness,8414
+rainfed cells with usable thickness,12760
+cell-years in the Option B design,102215
+counties (clusters) with cohort cells,37
+"dry county-years 2011-2015, all Kansas counties",56
+dry county-years in counties with cohort cells,56
+cohort cells with mean A < 30 m,2707
+cohort cells with mean A > 50 m,3016
+thirds cut (m),30.2 / 52.1
+"projected reliability diag(G)/diag(S), Option B",0.10364199539641329
+"smallest eigenvalue of S - G, Option B",175941841.46523833
+"projected 95% half-width, Option B (median, mm)",9.723990712758996
+"projected 95% half-width, Option B (10th-90th pct, mm)",6.24-14.02
+"projected reliability diag(G)/diag(S), Option A",0.567465398053504
+"smallest eigenvalue of S - G, Option A",424615917.32638806
+"projected 95% half-width, Option A (median, mm)",5.651156575967889
+"projected 95% half-width, Option A (10th-90th pct, mm)",3.85-7.97

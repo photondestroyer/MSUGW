@@ -1,0 +1,11 @@
+reason,cells
+not rainfed: irrigated in 2011-2015,33849
+not rainfed: not cropland,30178
+outside the aquifer polygon,19768
+"irrigated, not cohort: irrigated < 4 of 2011-2015",9474
+"irrigated, not cohort: corn < 2 of 2013-2015",5466
+not rainfed: irregular cell,1417
+not rainfed: no irrigation map,1264
+"irrigated, not cohort: irregular cell",386
+"irrigated, not cohort: surface water",249
+"irrigated, not cohort: irrigation maps disagree",21

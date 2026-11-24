@@ -1,0 +1,17 @@
+item,value
+cohort cells with usable thickness,3526
+rainfed cells with usable thickness,4042
+cell-years in the Option B design,26579
+counties (clusters) with cohort cells,29
+"dry county-years, all counties 2016-2024",132
+dry county-years in counties with cohort cells,76
+cohort cells with mean A < 30 m,3128
+cohort cells with mean A > 50 m,229
+"projected reliability diag(G)/diag(S), Option B",1.3717431004511933
+"smallest eigenvalue of S - G, Option B",-73469947953.90878
+"projected reliability diag(G)/diag(S), Option A",9.057948494023107
+"smallest eigenvalue of S - G, Option A",-28702186292.810753
+"projected 95% half-width, Option B (median, mm)",24.133256885245647
+"projected 95% half-width, Option B (10th-90th pct, mm)",18.13-32.12
+"projected 95% half-width, Option A (median, mm)",22.7273401279934
+"projected 95% half-width, Option A (10th-90th pct, mm)",16.19-31.38
