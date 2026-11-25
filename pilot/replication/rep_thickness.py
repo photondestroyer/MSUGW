@@ -59,6 +59,53 @@ def nwis_wells(C, d22, counties, max_km):
     return out
 
 
+def necsd_wells(C, d22, counties, max_km, nwis=None):
+    """UNL-CSD (NECSD slice of the merged well file; WLDB.zip, downloaded 2026-10-07): January-April levels
+    (D22 months), not flagged as a repeat of an earlier source, season not 'Fall'; one median per well-year within
+    max_km of the counties. A well-year within 50 m of an NWIS well of the same year is dropped (NWIS kept). The
+    database has no aquifer field, so usable() keeps these wells by position (inside the HPA polygon), as for blank
+    NWIS codes. Added 2026-11-25 AFTER the results (REP_NECSD=1; plan section 10)."""
+    import geopandas as gpd
+    import netCDF4 as nc
+    import pandas as pd
+    from scipy.spatial import cKDTree
+    from ..common import io
+    ds = nc.Dataset(io.path("wells_ts"))
+    k = [str(x) for x in ds["source_name"][:]].index("NECSD")
+    o0, on = int(ds["source_first_obs"][k]), int(ds["source_obs_count"][k])
+    sidx = np.asarray(ds["station_index"][o0:o0 + on])
+    year, month, ok = io.well_dates(np.ma.filled(ds["time"][o0:o0 + on].astype(float), np.nan))
+    dtw = np.ma.filled(ds["depth_to_water"][o0:o0 + on].astype(float), np.nan)
+    dup = np.ma.filled(ds["duplicate_of_other_source"][o0:o0 + on], 0).astype(bool)
+    stext = [str(x) for x in ds["status_text"][:]]
+    season = np.array([stext[s] if 0 <= s < len(stext) else "" for s in np.asarray(ds["status"][o0:o0 + on])])
+    wid = np.array([str(x) for x in ds["well_id"][:]])
+    lon, lat = np.asarray(ds["lon"][:], float), np.asarray(ds["lat"][:], float)
+    ds.close()
+    m = (ok & np.isin(month, d22["usgs_months"]) & np.isfinite(dtw) & np.isin(year, C.WELL_YEARS) & ~dup
+         & (season != "Fall"))
+    df = pd.DataFrame(dict(well_id=wid[sidx[m]], year=year[m], dtw_ft=dtw[m], lon=lon[sidx[m]], lat=lat[sidx[m]]))
+    g = gpd.GeoSeries(gpd.points_from_xy(df.lon, df.lat), crs=4269).to_crs(5070)
+    near = g.within(counties.union_all().buffer(max_km * 1000)).to_numpy()
+    df = df[near].assign(x5070=g.x.to_numpy()[near], y5070=g.y.to_numpy()[near])
+    out = (df.groupby(["well_id", "year"]).agg(dtw_ft=("dtw_ft", "median"), x5070=("x5070", "first"),
+                                               y5070=("y5070", "first")).reset_index())
+    out["aquifer"] = ""
+    out["source"] = "UNL-CSD Jan-Apr"
+    n0 = len(out)
+    if nwis is not None and len(nwis):
+        keep = np.ones(len(out), bool)
+        for y, idx in out.groupby("year").groups.items():
+            nw = nwis[nwis.year == y]
+            if len(nw):
+                dist, _ = cKDTree(np.c_[nw.x5070, nw.y5070]).query(np.c_[out.loc[idx, "x5070"], out.loc[idx, "y5070"]])
+                keep[out.index.get_indexer(idx)] = dist > 50.0
+        out = out[keep]
+    print(f"UNL-CSD: {int(m.sum())} measurements kept; {n0} well-years near the counties, {n0 - len(out)} dropped as "
+          f"NWIS duplicates", flush=True)
+    return out.reset_index(drop=True)
+
+
 TWDB_CSV = "H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-23/twdb_gwdb/WaterLevelsDownloads.csv"
 # The file's aquifer description holds unquoted commas, so rows are parsed by anchors: lat/lon, STATUS, then the
 # fixed fields after it (month, day, year, date, time, depth to water, ...). Unparsed lines are counted.
@@ -158,7 +205,9 @@ def main(region):
         raise PipelineStop("reads the real inputs: run with PILOT_RUN_MODE=main")
     d22, d23, d24 = D.value("D22"), D.value("D23"), D.value("D24")
     big = f"{C.LOCAL_OUT}/_main/replication/{region}"
-    res = f"{RES}/{region}/thickness"
+    necsd = os.environ.get("REP_NECSD") == "1" and region == "sw_nebraska"     # after the results; plan section 10
+    ts = "_necsd" if necsd else ""
+    res = f"{RES}/{region}/thickness{ts}"
     os.makedirs(res, exist_ok=True)
 
     # ══════ STEP T-1  wells and cells ══════
@@ -167,6 +216,8 @@ def main(region):
     tw = twdb_wells(C, counties, d23["max_km"], wy) if region == "texas_high_plains" else None
     if tw is not None:
         wy = pd.concat([wy, tw], ignore_index=True)
+    if necsd:
+        wy = pd.concat([wy, necsd_wells(C, d22, counties, d23["max_km"], wy)], ignore_index=True)
     w_all = usable(wy, d22)
     wy = w_all[w_all.use]
     cells = pd.read_parquet(f"{big}/cells.parquet")
@@ -318,7 +369,7 @@ def main(region):
 
     # ══════ STEP T-8  write ══════
     t[["cell_id", "county", "role", "year", "wte_m", "wte_se_m", "base_m", "base_se_m", "A_m", "A_se_m", "well_km",
-       "A_poor", "A_third"]].to_parquet(f"{big}/thickness_cell_year.parquet", index=False)
+       "A_poor", "A_third"]].to_parquet(f"{big}/thickness_cell_year{ts}.parquet", index=False)
     w_all.to_csv(f"{res}/well_year.csv", index=False)
     loc_cv.to_csv(f"{res}/validation_location.csv", index=False)
     yr_cv.to_csv(f"{res}/validation_year.csv", index=False)

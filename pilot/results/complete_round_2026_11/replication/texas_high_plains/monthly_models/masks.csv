@@ -1,0 +1,5 @@
+mask,cell_months,cells,counties
+mask_sm,10408,3412,28
+mask_peak,11205,3522,29
+mask_common,10408,3412,28
+mask_timing,55094,3522,29

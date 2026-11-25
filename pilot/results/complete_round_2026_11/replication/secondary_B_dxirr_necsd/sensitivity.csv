@@ -1,0 +1,5 @@
+sample,test,t,p,clusters,contrast_mm,se_mm,lo_mm,hi_mm,tau2
+kansas_2011_2015,"wild cluster bootstrap p (primary, uncorrected)",1.278229624700189,0.2082082082082082,37.0,,,,,
+sw_nebraska,"wild cluster bootstrap p (primary, uncorrected)",1.8599856662957999,0.07607607607607608,13.0,,,,,
+texas_high_plains,"wild cluster bootstrap p (primary, uncorrected)",-0.17376679507250614,0.8448448448448449,36.0,,,,,
+pool,random-effects (DerSimonian-Laird) pool of the primary,,,,-3.0494519889419975,1.4420866693715215,-5.875889945790083,-0.22301403209391246,0.0

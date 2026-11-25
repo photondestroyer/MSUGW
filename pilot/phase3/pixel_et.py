@@ -20,14 +20,15 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
                    "complete_round_2026_11", "stage2", "pixel_et")
 
 
-def irr_mask(F, strip=512):
-    """Baseline-irrigated pixels of one tile frame F (crs, x0, y0, w, h; 30 m), from LANID 2011-2015."""
+def irr_mask(F, strip=512, label_years=None):
+    """Baseline-irrigated pixels of one tile frame F (crs, x0, y0, w, h; 30 m), from LANID 2011-2015 (or the
+    given label years: the Kansas 2011-2015 sample is labelled from 2006-2010)."""
     from pyproj import Transformer
     from .. import config as C
     from ..common import io
     ln = io.lanid()
     years = [int(v) for v in ln["time"][:]]
-    ti = [years.index(y) for y in LABEL_YEARS]
+    ti = [years.index(y) for y in (label_years or LABEL_YEARS)]
     inv = ~io.lanid_transform(ln)
     var = ln["irrigated"]
     H, Wd = var.shape[1:]
