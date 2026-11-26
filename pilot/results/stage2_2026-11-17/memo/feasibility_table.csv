@@ -1,0 +1,14 @@
+question,item,observed,target,meets
+1 Precision,soil-moisture contrast: median 95% half-width (mm),10.18947179341664,15.0,yes
+1 Precision,peak-demand contrast: median 95% half-width (mm),6.831901677047645,15.0,yes
+1 Precision,independent dry episodes in the design,3.0,3.0,yes
+2 Thickness,"cohort cells within 8 km of a well, worst year",1.0,0.6,yes
+2 Thickness,counties with >= 50 cells in both thin and thick thirds,0.0,15.0,below target
+2 Thickness,thin-to-thick difference / SE,2.3334088485365942,3.0,below target
+2 Thickness,"water-table RMSE, locations held out (m)",7.918807747895493,,
+3 Capacity,cells with a clear link,0.8602150537634409,,
+3 Capacity,cells with a usable rate (driller yield),0.3602150537634409,,
+3 Capacity,cohort cell-years 2021-2024 with known irrigation status,0.41597576530612246,,
+4 Satellite,dry county-years kept by the soil-moisture mask,0.74,0.7,yes
+4 Satellite,counties with >= 3 usable reference footprints,0.8648648648648649,0.8,yes
+4 Satellite,peak-month cohort cells with >= 4 ET models,0.9716666666666667,0.8,yes

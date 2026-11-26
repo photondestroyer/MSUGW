@@ -27,6 +27,12 @@ import numpy as np
 
 SMAP_FILE = "H:/MSU_GWB/drive_local/MSUGWB/SMAP_L3E_TX_NE_rep/SPL3SMP_E_TX_NE_rep_20261119.nc"
 REGIONS = ["sw_nebraska", "texas_high_plains"]
+NO_SMAP = {"kansas_2011_2015": list(range(2011, 2016))}   # plan section 10, 2026-11-25: P1 and T1 only, its own years
+
+
+def years_of(region):
+    from .. import config as C
+    return NO_SMAP.get(region, C.PANEL_YEARS)
 
 
 class _Ctx:
@@ -43,7 +49,8 @@ def counties(region):
     import geopandas as gpd
     from .. import config as C
     g = gpd.read_file(sorted(glob.glob(f"{C.LOCAL_OUT}/_main/counties/*/counties.gpkg"))[-1]).to_crs(5070)
-    g = g[g.region == region].reset_index(drop=True)
+    g = (g[(g.region == "kansas") & g.study.astype(bool)] if region.startswith("kansas")
+         else g[g.region == region]).reset_index(drop=True)
     g["county"] = g.county.astype(str)
     return g
 
@@ -69,7 +76,7 @@ def weather(region, cache):
     r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
     qc = {v: np.asarray(ds[f"{v}_qc"][:]) for v in (var, "pr")}
     rows = []
-    for y in C.PANEL_YEARS:
+    for y in years_of(region):
         sel = np.where((dates.year == y) & dates.month.isin(C.SEASON_MONTHS))[0]
         i0, i1 = sel[0], sel[-1] + 1
         a = {v: io.gridmet_read(ds, v, i0, i1, r0, r1, c0, c1) for v in (var, "pr")}
@@ -228,7 +235,7 @@ def assemble(region, cm_w, cy_w, S):
     et = et.rename(columns={f"{v}_all": v for v in ets})[["cell_id", "year", "month", *ets, "models_ok_all"]]
     th = pd.read_parquet(f"{big}/thickness_cell_year.parquet")[["cell_id", "year", "A_m", "wte_se_m", "base_se_m",
                                                                  "A_poor", "A_third", "well_km"]]
-    cy = cells.merge(pd.DataFrame(dict(year=C.PANEL_YEARS)), how="cross").merge(cy_w, on=["county", "year"])
+    cy = cells.merge(pd.DataFrame(dict(year=years_of(region))), how="cross").merge(cy_w, on=["county", "year"])
     d = (cy.merge(pd.DataFrame(dict(month=C.SEASON_MONTHS)), how="cross")
            .merge(cm_w[["county", "year", "month", "deficit_mm", "eto_mm"]], on=["county", "year", "month"], how="left")
            .merge(S[["county", "year", "month", "S", "S_valid"]], on=["county", "year", "month"], how="left")
@@ -261,8 +268,11 @@ def main(regions):
         os.makedirs(cache, exist_ok=True)
         os.makedirs(out, exist_ok=True)
         cm_w, cy_w = weather(region, cache)
-        ref = footprints(region, cache)
-        S = soil_moisture(region, cache, ref)
+        if region in NO_SMAP:                              # no SMAP: S masks empty, so only P1 and T1 run
+            S = pd.DataFrame(dict(county=pd.Series(dtype=str), year=pd.Series(dtype=int),
+                                  month=pd.Series(dtype=int), S=pd.Series(dtype=float), S_valid=pd.Series(dtype=bool)))
+        else:
+            S = soil_moisture(region, cache, footprints(region, cache))
         d, ets = assemble(region, cm_w, cy_w, S)
         pk = d[d.is_peak]
         masks = pd.DataFrame([dict(mask=k, cell_months=int(d[k].sum()), cells=int(d.loc[d[k], "cell_id"].nunique()),
@@ -272,6 +282,8 @@ def main(regions):
         est, con = [], []
         mk = dict(sm=pk.mask_sm, peak=pk.mask_peak, common=pk.mask_common)
         for model, sample, drought in MM.SAMPLES:
+            if region in NO_SMAP and "S" in drought:
+                continue
             s = pk[mk[sample].astype(bool)]
             for outcome in ets:
                 for be in (("cell", "district") if outcome == C.ET_ENSEMBLE and sample != "common" else ("cell",)):
@@ -281,7 +293,7 @@ def main(regions):
             print(f"  {model} on {sample} done", flush=True)
         est += MM.timing(d[d.mask_timing.astype(bool)], C.ET_ENSEMBLE, rs)
         sup = pd.DataFrame(MM.support(pk[pk.mask_peak.astype(bool)], ["deficit_peak_mm"]) +
-                           MM.support(pk[pk.mask_sm.astype(bool)], ["S"]))
+                           ([] if region in NO_SMAP else MM.support(pk[pk.mask_sm.astype(bool)], ["S"])))
         est, con = pd.DataFrame(est), pd.DataFrame(con)
         est.to_csv(f"{out}/main_estimates.csv", index=False)
         con.to_csv(f"{out}/main_contrasts.csv", index=False)

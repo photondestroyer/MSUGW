@@ -152,6 +152,17 @@ def table(doc, header, rows, widths, merge=(), keep=False):
 
 def build():
     K, N, T = "kansas_2011_2015", "sw_nebraska", "texas_high_plains"
+    # added 2026-11-25 (plan section 10): Kansas 2011-15 P1 (rep_monthly), soil-moisture contrast (sm_contrast)
+    kc = pd.read_csv(f"{RES}/{K}/monthly_models/main_contrasts.csv")
+    kc = kc[(kc.model == "P1") & (kc["sample"] == "peak") & (kc.outcome == "et_ensemble_mad") &
+            (kc.base_error == "cell") & (kc.corrected.astype(str) == "True")].iloc[0]
+    KP1 = ci(kc.value_mm, kc.lo_mm, kc.hi_mm)
+    smr = {m: pd.read_csv(f"{RES}/sm_contrast{m}/results.csv").query("se_type == 'current'").set_index("sample")
+           for m in ("", "_dxirr")}
+
+    def SMC(s):
+        return " / ".join(ci(smr[m].loc[s, "contrast_mm"], smr[m].loc[s, "lo_mm"], smr[m].loc[s, "hi_mm"])
+                          for m in ("", "_dxirr"))
     reg = numbers("")              # as registered
     cmp_ = numbers("_dxirr")       # completed model (+ D x Irr; departure 2026-11-25, after the results)
 
@@ -335,9 +346,11 @@ def build():
          SEC(cmp_, N, "thermal mean July+August"), SEC(cmp_, T, "thermal mean July+August"), "Excludes zero in Nebraska"],
         ["Per ET model, completed", "All six negative; 2 exclude zero (PT-JPL, SIMS)",
          "All six negative; 3 exclude zero (eeMETRIC, SSEBop, geeSEBAL)", "All include zero", "Sign consistent"],
-        ["Pilot monthly models C1 / P1 (thin − thick third)", "Not run (no SMAP before 2015)",
+        ["Pilot monthly models C1 / P1 (thin − thick third)", "C1 not run (no SMAP before 2015) / " + KP1,
          "+2.3 (−1.1 to +5.7) / +3.6 (−8.6 to +15.9)", "+16.6 (−11.6 to +44.8) / +3.9 (−15.1 to +23.0)",
          "No effect (exploratory)"],
+        ["Secondary: soil-moisture contrast (peak-month S), as registered / completed", "No SMAP before 2015",
+         SMC(N), SMC(T), "Includes zero (run 25 Nov)"],
     ]
     table(doc, hdr, rows, [1.9, 1.15, 1.15, 1.15, 1.35], merge=[(3, 1, 3), (4, 1, 3), (5, 1, 3)], keep=True)
     para(doc, "Option A, cohort-only and rainfed-only tests contain no irrigated term and are the same under both "
@@ -439,14 +452,167 @@ def build():
               "(July + August, 20 m vs 70 m, irrigated minus rainfed), so the numbers are not on one scale; the direction "
               "and the bounded size agree.", italic=True, size=9)
 
+    # Kansas pumping check (plan section 10, 2026-11-25; phase3/wimas_models.py)
+    W = os.path.join(RES, "..", "stage2", "wimas", "models")
+    wc = pd.read_csv(f"{W}/contrasts.csv")
+    wn = pd.read_csv(f"{W}/net_et_fit.csv").set_index("fit")
+    wd = pd.read_csv(f"{W}/dry_minus_normal.csv")
+    para(doc, "Kansas pumping check: does the effect appear in reported water use?", bold=True, after=2)
+    para(doc, "Task 11 of Next stpes.docx, run on 25 November after the results (plan section 10; exploratory, Kansas, "
+              "uncorrected). WIMAS groundwater irrigation rights in the 37 counties, 2011–2023: points of diversion that "
+              "share a right form one unit; unit-years with any flag (zero use, use without acres, depth above 1,000 mm) "
+              "are left out. Model: unit and county-by-year effects, thickness × deficit, pumping limit alone and × "
+              "deficit, county clusters. The same model was also fitted to applied depth and to July–August ET on the "
+              "identical unit-years of 3,935 units that sit in one cohort cell each.")
+    ck = pd.read_csv(os.path.join(W, "..", "check50", "summary.csv")).set_index("verdict")
+    n_ok = int(ck.units.get("consistent", 0))
+    para(doc, f"Task 11 check (run after the models, on a random draw of 50 units, seed 20261114): {n_ok} of 50 are "
+              f"consistent with the irrigation maps (a point within 30 m of LANID-irrigated land in at least half of "
+              f"2011–2020, and reported acres within 0.5–1.5 times the mapped irrigated area of the points' cells); "
+              f"{int(ck.units.get('acres differ from map', 0))} sit on irrigated land but report acres outside that range "
+              "(a right's place of use can reach beyond the cells holding its wells); "
+              f"{int(ck.units.get('not on mapped irrigation', 0))} have no irrigated pixel within 30 m in most years. Seen "
+              "by eye on the contact sheet, most of those are wells at the edge of a pivot, and two lie on land not "
+              "irrigated in 2015. Place of use and reported crop are not on disk and were not checked.")
+    lab = {"acres_share": "Irrigated acres (share of the unit's largest)", "af": "Withdrawal (acre-feet per unit)",
+           "depth_mm": "Applied depth (mm)", "et_julaug_mm": "July–August ET (mm)"}
+
+    def wrow(r):
+        sc = 100 if r.outcome == "acres_share" else 1
+        unit = " pp" if sc == 100 else ""
+        return [r.sample, lab[r.outcome], ci(r.contrast * sc, r.lo * sc, r.hi * sc) + unit,
+                f"{r.outcome_mean * sc:,.0f}{unit}", f"{r.units:,}", r.years]
+    table(doc, ["Sample", "Outcome", "20 m vs 70 m per 200 mm (95% CI)", "Mean", "Units", "Years"],
+          [wrow(r) for r in wc.itertuples()], [1.3, 1.9, 1.6, 0.6, 0.6, 0.7], keep=True)
+    po, fe = wn.loc["pooled OLS"], wn.loc["unit and year effects"]
+    dmn = wd.pivot(index="thickness_class", columns="measure", values="dry_minus_normal_mm")
+    para(doc, f"Read: in a dry season every class pumps about {dmn.depth_mm.min():.0f}–{dmn.depth_mm.max():.0f} mm more "
+              f"than in a normal one and uses {dmn.et_julaug_mm.min():.0f}–{dmn.et_julaug_mm.max():.0f} mm more July–August "
+              "ET, with no clear order by thickness. In the model, thin-aquifer rights withdraw about 5 acre-feet less per "
+              "unit for 200 mm more deficit (about 2% of the mean); applied depth points the same way but its interval "
+              "includes zero, and irrigated acres do not move. On the same fields, the ET contrast (−5.5 mm) and the "
+              "applied-depth contrast (−5.4 mm) agree in size, but pumping is about three times noisier, so the reported "
+              "water use neither confirms nor contradicts the ET result. Following Ott et al. (2024), applied depth was "
+              f"regressed on June–August Net ET (ET minus precipitation): slope {po.slope_mm_per_mm:.2f} "
+              f"({po.lo:.2f} to {po.hi:.2f}), R² {po.r2:.2f}; within units R² {fe.r2:.2f}. Ott et al. report 50–70% in "
+              "arid Nevada and Oregon, but with annual ET, modelled effective precipitation, and fields whose pumping is "
+              "below 70% or above 150% of Net ET removed before fitting. This check used June–August ET, all rain and no "
+              "such rule, so the two are not like for like; whether ET is a looser proxy for pumping in Kansas is open.",
+         after=4)
+    figure(doc, "fig16_wimas_by_thickness.png",
+           "Figure 16. Kansas WIMAS: change in irrigated acres, withdrawal and applied depth with seasonal deficit, by "
+           "thickness class (unit means removed), with the task 11 contrast in each panel title.")
+
+    para(doc, "Task 12: who is still irrigating?", bold=True, after=2)
+    t12 = pd.read_csv(os.path.join(W, "..", "task12", "shares.csv"))
+    t12d = pd.read_csv(os.path.join(W, "..", "task12", "differences.csv")).set_index("source")
+    srcs = list(dict.fromkeys(t12.source))
+    short12 = ["WIMAS, all units", "WIMAS, clear-link units", "LANID map (to 2018–20)", "AIM-HPA map (to 2015–17)"]
+    pc = lambda v: f"{100 * v:.1f}"
+    t12rows = []
+    for s, nm in zip(srcs, short12):
+        g = t12[t12.source == s].set_index("thickness_class")
+        dd = t12d.loc[s]
+        t12rows.append([nm] + [f"{pc(g.loc[c, 'share'])}%" for c in ("< 30 m", "30-50 m", ">= 50 m")]
+                       + [f"{pc(dd.difference)} ({pc(dd.lo)} to {pc(dd.hi)}) pp".replace("-", "−"), f"{int(g.loc['all', 'n']):,}"])
+    para(doc, "Of the units reporting irrigated acres in 2011–2013, the share still reporting acres in 2021–2023, by "
+              "thickness class, beside the same question asked of the irrigation maps for the clear-link units' cells "
+              "(plan section 10; exploratory, Kansas).")
+    table(doc, ["Source", "< 30 m", "30–50 m", "≥ 50 m", "Thin − thick, within county (95% CI)", "Units / cells"],
+          t12rows, [1.6, 0.7, 0.7, 0.7, 1.9, 0.8], keep=True)
+    para(doc, "All four sources agree: fields over thin aquifer are 4–7 percentage points more likely to stop irrigating "
+              "than fields over thick aquifer in the same county, and every interval excludes zero. This is the extensive "
+              "margin the literature points to, and it is a response a fixed cohort's ET cannot see. Descriptive: it does "
+              "not separate thickness from other causes of retirement, and the WIMAS and map windows differ in length.",
+         after=4)
+
+    # four follow-ups of 2026-11-25 (plan section 10), in the order the analyst listed them
+    S2 = os.path.join(RES, "..", "stage2")
+    para(doc, "Follow-up analyses (25 November, exploratory, after the results)", bold=True, after=2)
+    oc = pd.read_csv(os.path.join(S2, "wimas", "ott_check", "fits.csv"))
+    table(doc, ["Ott check, Kansas: applied depth on Net ET", "Slope (95% CI)", "R²", "Efficiency", "Unit-years"],
+          [[r.fit.split(": ", 1)[1], f"{r.slope:.2f} ({r.lo:.2f} to {r.hi:.2f})", f"{r.r2:.2f}",
+            f"{100 * r.implied_efficiency:.0f}%", f"{r.n:,}"] for r in oc.itertuples()], [3.0, 1.3, 0.5, 0.8, 0.8],
+          keep=True)
+    s3 = oc.iloc[3]
+    para(doc, f"1. Like-for-like Ott check (USDA-SCS effective rain, chosen by the analyst). Done Ott's way, Net ET explains "
+              f"{100 * s3.r2:.0f}% of applied depth, after the 70–150% rule removed {100 * s3.share_removed:.0f}% of "
+              "unit-years. Each step of the table shows how much of the gap with Ott et al. came from the window, the "
+              "rain rule and the outlier rule. The rule keeps only unit-years where pumping and Net ET already agree, so "
+              "its R² measures fit among consistent records, not how often they agree.", after=4)
+    ex = pd.read_csv(os.path.join(S2, "extensive_drought", "results.csv"))
+    table(doc, ["Extensive margin, Kansas", "Drought", "20 m vs 70 m per 200 mm (pp)", "Still irrigating", "Units"],
+          [[r.test[4:], "same year" if r.drought == "D" else "previous year",
+            ci(r.contrast_pp, r.lo_pp, r.hi_pp), f"{r.mean_still_pp:.1f}%", f"{r.units:,}"] for r in ex.itertuples()],
+          [2.6, 0.9, 1.6, 0.9, 0.7], keep=True)
+    para(doc, "2. Drought does not speed retirement on thin aquifer. Thin-aquifer fields stop irrigating more often "
+              "(Task 12), but in years of higher deficit they do not stop more than thick-aquifer fields in the same "
+              "county: every contrast is within a few tenths of a point of zero, and the WIMAS interval is under ±1 "
+              "point. Retirement on thin aquifer looks like a slow trend, not a response to dry years.", after=4)
+    dt = pd.read_csv(os.path.join(RES, "demand_tracking", "contrasts.csv"))
+    nm3 = {"kansas_2011_2015": "Kansas 2011–2015", "sw_nebraska": "SW Nebraska", "texas_high_plains": "Texas High Plains",
+           "kansas_2016_2024": "Kansas 2016–2024 (exploratory)"}
+    table(doc, ["Demand tracking", "20 m vs 70 m, irrigated beyond rainfed", "Mean slope cohort / rainfed",
+                "Cohort / rainfed cells"],
+          [[nm3[r.sample], f"{r.contrast:+.3f} ({r.lo:+.3f} to {r.hi:+.3f})".replace("-", "−"),
+            f"{r.mean_slope_cohort:.2f} / {r.mean_slope_rainfed:.2f}", f"{r.cohort_cells:,} / {r.rainfed_cells:,}"]
+           for r in dt.itertuples()], [1.8, 2.0, 1.5, 1.3], keep=True)
+    para(doc, "3. Demand tracking (after Zhang et al. 2026): slope of a cell's monthly ET anomaly on the reference-ET "
+              "anomaly, mm per mm. Irrigated cells track demand (positive slope); rainfed cells go the other way (when "
+              "demand is high, rain is short). In all four samples the contrast is negative and its interval excludes "
+              "zero (Nebraska barely): beyond rainfed land, a 20 m irrigated field's ET follows demand less than a 70 m "
+              "one's, by 0.08–0.21 mm per mm. Read the classes before the contrast: in Nebraska and Texas the thin "
+              "irrigated fields themselves track less (Nebraska 0.24 below 30 m vs 0.36 above 50 m; Texas −0.02 vs "
+              "0.16), while in both Kansas samples the irrigated classes are flat or reversed and the contrast comes "
+              "from rainfed land, which decouples more over thick aquifer. Exploratory, chosen after the results, "
+              "uncorrected, whole-cell ET.", after=4)
+    wc2 = pd.read_csv(os.path.join(S2, "wimas", "models", "contrasts_corrected.csv"))
+    wc2 = wc2[wc2.version.str.startswith("corrected")]
+    labc = {"acres_share": "acres (pp)", "af": "withdrawal (acre-ft)", "depth_mm": "depth (mm)", "et_julaug_mm": "ET (mm)"}
+    table(doc, ["WIMAS models corrected for thickness error", "Corrected (95% CI)", "diag(G)/diag(S)"],
+          [[f"{r.sample}: {labc[r.outcome]}",
+            ci(r.contrast * (100 if r.outcome == "acres_share" else 1), r.lo * (100 if r.outcome == "acres_share" else 1),
+               r.hi * (100 if r.outcome == "acres_share" else 1)), f"{r.diagG_over_S:.2f}"] for r in wc2.itertuples()],
+          [3.0, 2.2, 1.2], keep=True)
+    para(doc, "4. Corrected for thickness error, every contrast keeps its sign and grows three- to sixfold, and so do "
+              "its intervals: 70–85% of the variation in thickness × deficit across units is error (diag(G)/diag(S)). "
+              "The test (uncorrected) is unchanged; the corrected size is unstable and should not be quoted alone.",
+         after=4)
+    tr = pd.read_csv(os.path.join(RES, "yearly_gap", "trend.csv")).query("gap == 'beyond_rainfed'").set_index("sample")
+    para(doc, "5. Year-to-year gap (Next stpes.docx task 7, carried to every sample). Each year, the July–August ET "
+              "anomaly of thin minus thick irrigated fields beyond the same difference on rainfed land, against that "
+              "year's deficit. If thin aquifer limits irrigation in drought, the gap should fall in dry years. Slope per "
+              "200 mm: " + "; ".join(f"{nm3[s]} {ci(tr.loc[s, 'slope_per_200mm'], tr.loc[s, 'lo'], tr.loc[s, 'hi'])} mm"
+                                     for s in nm3) + ". No sample shows a gap that widens with drought; single years "
+              "move a lot (Kansas 2011, the driest, −46 mm; 2012, nearly as dry, +6 mm), so one year proves little.",
+         after=4)
+    figure(doc, "fig17_yearly_gap.png", "Figure 17 (exploratory). Thin-minus-thick ET anomaly beyond rainfed, each "
+           "year against its seasonal deficit, with the trend across years.")
+    sk6 = pd.read_csv(os.path.join(RES, "factor_importance", "skill.csv")).set_index("sample")
+    para(doc, "6. Contribution of factors, linear and non-linear (after Lamb et al. 2021). Outcome: each cohort cell's "
+              "drought sensitivity, the slope of its July–August ET on the seasonal deficit. Nine factors: thickness, "
+              "depth to water, root-zone storage, corn years, irrigated years, irrigated fraction of the cell, county "
+              "mean deficit, pumping-limit share, and the county's rainfed sensitivity (place). Linear R² is "
+              f"{sk6.r2_linear_in_sample.min():.2f}–{sk6.r2_linear_in_sample.max():.2f}, and gradient boosting does no "
+              f"better on held-out counties ({sk6.r2_boosting_oof.min():.2f} to {sk6.r2_boosting_oof.max():.2f}): a cell's "
+              "drought sensitivity, estimated from 5–9 years, is mostly noise or unmeasured. What is explained comes "
+              "mainly from place (rainfed response) and the irrigated fraction; thickness adds 0.003–0.009 of R² in the "
+              "linear split, and its standardised effect includes zero in all but Kansas 2016–2024. Importance here is "
+              "association, not cause.", after=4)
+    figure(doc, "fig18_factor_contributions.png", "Figure 18 (exploratory). Linear R² split by factor (LMG, bars) and "
+           "boosting permutation importance on held-out counties (dots), per sample.")
+
     doc.add_paragraph("8. Literature comparison", style="Heading 1")
     para(doc, "Next stpes.docx asks, for eight papers, whether each reports an effect of thickness or well capacity on the "
-              "drought response of ET, water use or irrigated area, and its size beside these results. Three were read "
-              "in full, Mieno et al. through the pilot's own reproduction of their code and data; four only as abstracts "
-              "(paywalled or blocked to automated access); one not at all. Read access is stated for each.")
+              "drought response of ET, water use or irrigated area, and its size beside these results. Five were read in "
+              "full (Hendricks & Peterson and Lamb from the analyst's downloads on 25 November), Mieno et al. through the "
+              "pilot's own reproduction of their code and data, and two only as abstracts (Rouhi Rad; Perez-Quesada). Two "
+              "papers on estimating pumping from ET were added on 25 November: Ott et al. 2024 (full text) and Filippelli "
+              "et al. 2022 (not read: reference checked, publisher blocked). Read access is stated for each.")
     short = {"Mieno": "Mieno et al. 2024", "Foster": "Foster et al. 2015", "Rouhi": "Rouhi Rad et al. 2020",
              "Hendricks": "Hendricks & Peterson 2012", "Lamb": "Lamb et al. 2021", "Obembe": "Obembe et al. 2023",
-             "Perez": "Perez-Quesada et al. 2024", "Zipper": "Zipper et al. 2024"}
+             "Perez": "Perez-Quesada et al. 2024", "Zipper": "Zipper et al. 2024", "Ott": "Ott et al. 2024",
+             "Filippelli": "Filippelli et al. 2022"}
 
     def nm(p):
         return next(v for k, v in short.items() if p.startswith(k))
@@ -461,11 +627,39 @@ def build():
               "what Round 2 finds. Zipper et al. show that OpenET's absolute error is far larger than these differences, "
               "so the result rests on differences within one product, and on dry-year bias not varying with thickness.",
          after=4)
+    para(doc, "Other papers read on 25 November (the pilot guide's reading list), and what each offers here:", after=2)
+    for lead, txt in [
+        ("Zhang et al. 2026 (arXiv:2610.09181).", "In California's 2008–2024 droughts, ET on active fields kept "
+         "tracking evaporative demand while the fallow share rose: active-field ET alone missed the crop system's "
+         "adjustment. The same pattern as here (small cohort ET effect, clear retirement effect in Task 12). Their "
+         "demand-tracking slope (ET anomaly on reference-ET anomaly, per cell) could be compared by thickness class."),
+        ("Crow et al. 2025 (doi:10.1016/j.jag.2025.104773).", "At 36 km, irrigation leaves a stronger signal in thermal "
+         "ET than in microwave soil moisture: support for keeping SMAP's S a regional, irrigation-free state (the "
+         "reference footprints) and ET the outcome."),
+        ("Huang et al. 2026 (doi:10.5194/egusphere-2025-2004).", "SMAP Level 4 excludes irrigation while Level 3 "
+         "contains it; L4 could serve as an irrigation-free S where reference footprints are too few (Nebraska kept S in "
+         "10 of 13 counties). The pilot guide rules out L4 for filling gaps, so this would be a new decision."),
+        ("Jiao et al. 2023 (doi:10.1029/2022WR034342).", "Four Texas counties, 2000–2015; code, no released maps. Their "
+         "step of interpolating 1 January levels for wells measured more than once could add Texas well-years, where "
+         "the water table dominates the thickness error."),
+        ("Foster et al. 2014; Lu et al. 2017; Zeng et al. 2023; Kukal & Hobbins 2025; McGuire & Strauch 2024.",
+         "Mechanism and context: well yield falls nonlinearly as thickness falls and cuts irrigated area first; "
+         "irrigation weakens land-atmosphere coupling and lowers ET variability; extreme-demand spells (thirstwaves) "
+         "are a possible drought measure beside the seasonal deficit; USGS change maps to 2019 for comparison.")]:
+        bullet(doc, bp, lead, txt)
 
     doc.add_paragraph("9. Possible next steps (decisions for the analyst)", style="Heading 1")
-    bullet(doc, bp, "Read the four papers not read in full.",
-           "Rouhi Rad 2020, Hendricks & Peterson 2012, Lamb 2021 and Perez-Quesada 2024 need library access; Mieno 2024 "
-           "relies on the pilot's reproduction.")
+    bullet(doc, bp, "Read the papers not read in full.",
+           "Rouhi Rad 2020, Perez-Quesada 2024 and Filippelli 2022 need library access; Mieno 2024 relies on the "
+           "pilot's reproduction.")
+    bullet(doc, bp, "A like-for-like Ott check.",
+           "Annual (or May–September) ET, effective precipitation and Ott's 70–150% rule, to say whether ET tracks "
+           "pumping in Kansas.")
+    bullet(doc, bp, "Place of use and crop for the 50 checked units.",
+           "The random check used maps only; KDA-DWR records (requests/WIMAS_data_request.md) would complete it.")
+    bullet(doc, bp, "Model the extensive margin.",
+           "Task 12 shows thin-aquifer fields stop irrigating more often; a model of retirement with thickness × "
+           "drought would test whether drought speeds it.")
     bullet(doc, bp, "The extensive margin.",
            "The literature points to irrigated area as the main response; the pilot's extensive-margin analysis could "
            "be repeated for Texas and Nebraska.")
@@ -478,7 +672,36 @@ def build():
            "Both the pilot and Round 2 show the largest effects in the thermal energy-balance models.")
     bullet(doc, bp, "Texas thickness.",
            "More wells or driller-log water levels could make Texas testable; otherwise state it as not testable.")
-    bullet(doc, bp, "Kansas 2011–2015 P1 and T1.", "These need no SMAP and were not run.")
+
+    para(doc, "Checklist against Next stpes.docx and the pilot guide (25 November)", bold=True, after=2)
+    chk = [
+        ["Plan committed before any confirmatory ET was read", "Done", "4e2e7ef; exports made earlier but unopened (plan §1)"],
+        ["Every estimate with units, interval, years, product, cells, counties, dry county-years", "Mostly",
+         "Dry county-years are in the support sheets, not beside each estimate"],
+        ["Code, result CSVs, logs and data dictionary in the repository", "Partly",
+         "Dictionary done; today's code and CSVs not yet committed (CSVs need git add -f)"],
+        ["Stage 1, tasks 1–8 (Kansas uncertainty)", "Done", "stage1/"],
+        ["Task 9 primary and secondary tests, Kansas 2016–2024", "Done", "stage2/; also run under Option B"],
+        ["Task 10 pumping limits (LEMAs)", "Done", "D36; cells under 30 m in a LEMA; test without them"],
+        ["Task 11 WIMAS panel, models, corn units, depth beside ET, 50-unit check", "Done 25 Nov",
+         "Check on a random 50 against the maps; place of use and crop not on disk"],
+        ["Task 12 irrigated area from reported acres", "Done 25 Nov", "Beside LANID and AIM-HPA"],
+        ["Task 13 inputs for Texas and Nebraska", "Mostly",
+         "UNL-CSD levels added after the results; Mieno et al. Nebraska well records not used"],
+        ["Task 14 datum check and thickness", "Done", "Datum check 25 Nov; same kriging and validation"],
+        ["Tasks 15–17 version check, support sheets, one run per sample", "Done", "Kansas 2011–2015 admitted"],
+        ["Task 18 literature", "Partly", "3 of 8 read in full; 2 papers added"],
+        ["Secondary: soil-moisture contrast", "Done 25 Nov", "Texas and Nebraska; none for Kansas 2011–2015 (no SMAP)"],
+        ["Pilot monthly models, Kansas 2011–2015", "P1, T1 done 25 Nov", "C1, J1 need SMAP"],
+        ["Secondary: all others", "Done", "Peak month, whole cell, six models, thermal mean, uncapped, rainfed"],
+        ["Figures of the final package", "Mostly", "Irrigated area by thickness from maps and reported acres missing"],
+        ["README, environment file, data sources with dates", "Partly",
+         "pilot/README exists; no environment file for the pilot; source dates spread across files"],
+        ["Findings memo with a manuscript figure list", "Not done", "This report covers the findings, not the figure list"],
+        ["Pilot guide: surface temperature (Paper 1, Figure 4)", "Not done", "No Landsat surface temperature extracted"],
+        ["Pilot guide: Paper 2 go / no-go on the thickness product", "Not recorded", "Check 2.4 comparison exists"],
+    ]
+    table(doc, ["Item", "Status", "Note"], chk, [2.9, 0.9, 2.9], keep=False)
 
     para(doc, "Uncertainty calculations", bold=True, after=2)
     steps = [

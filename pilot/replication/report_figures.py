@@ -476,10 +476,103 @@ def f14_option_a():
          "stage2/primary (never pooled). Pool: inverse variance, as Next stpes.docx defines it", tight=False)
 
 
+def f16_wimas():
+    """Next stpes.docx figure: WIMAS acres, withdrawal and depth against deficit by thickness class (Kansas,
+    2011-2023, clean unit-years; stage2/wimas/models from phase3/wimas_models.py). Unit-demeaned, by deficit fifth."""
+    W = os.path.join(RES, "..", "stage2", "wimas", "models")
+    u = pd.read_parquet(f"{W}/panel_unit_year.parquet")
+    c = pd.read_csv(f"{W}/contrasts.csv")
+    c = c[c["sample"] == "all units"].set_index("outcome")
+    u["fifth"] = pd.qcut(u.D, 5)
+    u["cls"] = pd.cut(u.Abar, [-np.inf, 30, 50, np.inf], right=False, labels=["< 30 m", "30–50 m", "≥ 50 m"])
+    a = c.loc["af"]
+    f, axs = fig(f"Thin-aquifer rights pump {abs(a.contrast):.0f} acre-feet less per 200 mm more deficit",
+                 "Kansas WIMAS 2011–2023 (exploratory), clean unit-years: change from each unit's own mean, by fifth "
+                 "of the county seasonal deficit and thickness class", ncols=3)
+    labs = {"acres_share": ("irrigated acres, % points of the unit's largest", 100.0),
+            "af": ("withdrawal, acre-feet", 1.0), "depth_mm": ("applied depth, mm", 1.0)}
+    for ax, (v, (lab, sc)) in zip(axs, labs.items()):
+        u["dv"] = u[v] - u.groupby("unit")[v].transform("mean")
+        for cls, col in zip(["< 30 m", "30–50 m", "≥ 50 m"], (ORANGE, INK2, BLUE)):
+            g = u[u.cls == cls].groupby("fifth", observed=True).agg(x=("D", "median"), y=("dv", "mean"))
+            ax.plot(g.x, g.y * sc, marker="o", ms=6, lw=2.2, color=col, label=cls)
+        r = c.loc[v]
+        num = f"{r.contrast * sc:+.2f} ({r.lo * sc:+.2f} to {r.hi * sc:+.2f})".replace("-", "−")
+        ax.set_title(f"{lab}\n20 vs 70 m: {num}", fontsize=11)
+        ax.axhline(0, color=INK2, lw=1)
+        ax.set_xlabel("seasonal deficit, mm")
+    axs[0].set_ylabel("change from the unit's own mean")
+    axs[0].legend(loc="upper left", title="thickness (cell mean, capped 70 m)", title_fontsize=10)
+    save(f, "fig16_wimas_by_thickness.png",
+         "Curves descriptive (common weather not removed). Panel titles: task 11 model (unit, county-year effects; county "
+         "clusters; uncorrected), per 200 mm. Source: stage2/wimas/models")
+
+
+NM4 = {"kansas_2011_2015": "Kansas 2011–2015", "sw_nebraska": "SW Nebraska", "texas_high_plains": "Texas High Plains",
+       "kansas_2016_2024": "Kansas 2016–2024 (exploratory)"}
+
+
+def f17_yearly_gap():
+    """Year-to-year thin-minus-thick gap (beyond rainfed) against the year's deficit (yearly_gap.py)."""
+    y = pd.read_csv(f"{RES}/yearly_gap/yearly.csv")
+    t = pd.read_csv(f"{RES}/yearly_gap/trend.csv").query("gap == 'beyond_rainfed'").set_index("sample")
+    f, axs = fig("Year to year, the thin-aquifer gap does not widen in drier years",
+                 "July–August ET anomaly, thin minus thick third, irrigated beyond rainfed (county effects), each year "
+                 "against its seasonal deficit; 95% intervals", ncols=4)
+    for ax, (s, n) in zip(axs, NM4.items()):
+        g = y[y["sample"] == s]
+        ax.errorbar(g.deficit_mm, g.beyond_rainfed_gap_mm, yerr=[g.beyond_rainfed_gap_mm - g.beyond_rainfed_lo,
+                    g.beyond_rainfed_hi - g.beyond_rainfed_gap_mm], fmt="o", color=BLUE, ecolor=GREY, ms=6, capsize=0)
+        for r in g.itertuples():
+            ax.annotate(str(r.year)[2:], (r.deficit_mm, r.beyond_rainfed_gap_mm), xytext=(4, 3),
+                        textcoords="offset points", fontsize=9, color=INK2)
+        tr = t.loc[s]
+        xs = np.linspace(g.deficit_mm.min(), g.deficit_mm.max(), 2)
+        b = tr.slope_per_200mm / 200
+        ax.plot(xs, g.beyond_rainfed_gap_mm.mean() + b * (xs - g.deficit_mm.mean()), color=ORANGE, lw=2)
+        ax.axhline(0, color=INK2, lw=1)
+        ax.set_title(f"{n.replace(' (exploratory)', '*')}\nslope {tr.slope_per_200mm:+.1f}\n({tr.lo:+.1f} to "
+                     f"{tr.hi:+.1f}) per 200 mm".replace("-", "−"), fontsize=10)
+        ax.set_xlabel("seasonal deficit, mm")
+    axs[0].set_ylabel("thin − thick ET anomaly, mm")
+    save(f, "fig17_yearly_gap.png", "* exploratory. Thirds cut on uncapped cohort thickness. Labels: year (20xx). "
+         "Orange: OLS across years, t(years − 2) interval. Source: replication/yearly_gap")
+
+
+def f18_factors():
+    """Linear (LMG share of R2) and non-linear (permutation importance) contributions (factor_importance.py)."""
+    lin = pd.read_csv(f"{RES}/factor_importance/linear.csv")
+    nl = pd.read_csv(f"{RES}/factor_importance/nonlinear.csv")
+    sk = pd.read_csv(f"{RES}/factor_importance/skill.csv").set_index("sample")
+    m = lin.merge(nl, on=["sample", "factor"])
+    lab = {"thickness_m": "thickness", "depth_to_water_m": "depth to water", "rzws_mm": "root-zone storage",
+           "corn_years": "corn years", "irr_years": "irrigated years", "irrigated_fraction": "irrigated fraction",
+           "county_mean_deficit_mm": "county mean deficit", "limit_share": "pumping limit",
+           "rainfed_sensitivity_county": "rainfed response (place)"}
+    f, axs = fig("Little of the drought sensitivity is explained, and thickness adds little",
+                 "Per-cell drought sensitivity of July–August ET: linear R² split by factor (LMG, bars) and "
+                 "boosting permutation importance on held-out counties (dots)", ncols=4, sharey=True)
+    order = list(lab)
+    for ax, (s, n) in zip(axs, NM4.items()):
+        g = m[m["sample"] == s].set_index("factor").reindex(order)
+        yy = np.arange(len(order))
+        ax.barh(yy, g.lmg_r2, color=[ORANGE if k == "thickness_m" else BLUE for k in order], height=0.6)
+        ax.plot(g.permutation_importance_r2.clip(lower=0), yy, "o", color=INK, ms=5)
+        r = sk.loc[s]
+        ax.set_title(f"{n.replace(' (exploratory)', '*')}\nR² {r.r2_linear_in_sample:.2f}; held-out counties:\n"
+                     f"linear {r.r2_linear_oof:.2f}, boosting {r.r2_boosting_oof:.2f}".replace("-", "−"), fontsize=10)
+        ax.set_xlabel("R² contribution")
+        ax.grid(axis="y", visible=False)
+    axs[0].set_yticks(np.arange(len(order)), [lab[k] for k in order], fontsize=10)
+    axs[0].invert_yaxis()
+    save(f, "fig18_factor_contributions.png", "* exploratory. Dots: drop in held-out R² when shuffled (negative as "
+         "0). Sensitivity: within-cell slope of ET on deficit. Source: replication/factor_importance")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for g in (f03_kriging, f04_base, f05_version, f06_power, f07_forest, f08_spec, f09_loo, f11_secondary, f12_monthly,
-              f14_option_a):
+              f14_option_a, f16_wimas):
         g()
     D = designs()
     for g in (f01_map, f02_hist, f10_binned, f13_gap):

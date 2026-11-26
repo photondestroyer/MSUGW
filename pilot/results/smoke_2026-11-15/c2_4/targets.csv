@@ -1,0 +1,5 @@
+target,target_value,observed
+"cohort cells within 8 km of a measured well, worst year",0.6,1.0
+counties with >= 50 cells in both thin and thick thirds,15.0,1.0
+thin-to-thick difference / its SE (cell-level errors),3.0,1.4423118668826096
+cohort cell-years with poor thickness (excluded),,0.03819444444444445

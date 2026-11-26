@@ -41,7 +41,7 @@ def peak_month(sample, d):
     p = f"{C.LOCAL_OUT}/_main/replication/{sample}/peak_month.parquet"
     if os.path.exists(p):
         return pd.read_parquet(p)
-    if sample == "kansas_2011_2015":
+    if sample.startswith("kansas"):
         g = gpd.read_file(sorted(glob.glob(f"{C.LOCAL_OUT}/_main/counties/*/counties.gpkg"))[-1])
         cty = g[(g.region == "kansas") & g.study.astype(bool)][["county", "geometry"]]
     else:

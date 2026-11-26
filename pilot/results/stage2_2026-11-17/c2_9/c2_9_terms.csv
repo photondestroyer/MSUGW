@@ -1,0 +1,5 @@
+term,rows,variance_share_left,models
+A,1599,0.007445421263743489,all
+A:D_season,1599,0.02721609564573911,all
+A:S_peak,1283,0.09560651471721222,"C1, J1"
+A:D_peak,1599,0.02265627836284888,"P1, J1"

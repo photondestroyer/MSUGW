@@ -1,0 +1,29 @@
+key,title,period,status,path
+counties_zip,,,,H:/MSU_GWB/drive_local/MSUGWB/P1_rain_only/_shared/counties/cb_2023_us_county_500k.zip
+aquifer_shp,,,,H:/MSU_GWB/datasets/HPA_polygon/hp_bound2010.shp
+gmd,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/ks_gmd/ks_gmd.geojson
+plss_sections,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/blm_plss_ks/ks_plss_sections_west_of_97W.geojson
+kgs_extent,,,,H:/MSU_GWB/datasets/pilot test/kansas geological survey/High_Plains_Aquifer_extent/High_Plains_Aquifer.shp
+kgs_sections,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/kgs_arcgis/kgs_hpa_section_properties.geojson
+kgs_satthick_1921,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/kgs_arcgis/kgs_hpa_satthick_2019_2021_by_section.csv
+kgs_bedrock_points,,,,H:/MSU_GWB/datasets/pilot test/kansas geological survey/High_Plains_Aquifer.csv
+usgs_bottom,,,,H:/MSU_GWB/datasets/pilot test/geodatabase of high plains aquifer/ds11HGHPLN_non_prop/11HGHPLN_ASCII_files/r11hghpln_bot_a.txt
+usgs_change,USGS High Plains aquifer: mapped water-level change and hydraulic conductivity on the native 500 m grid,,,H:/MSU_GWB/datasets/merged_datasets/USGS_HPA_native/USGS_HPA_water_level_change_500m.nc
+haacker_dir,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/haacker_hydroshare
+kgs_winter,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/kgs_arcgis/kgs_winter_water_levels_1991_2024.csv
+wells_ts,"High Plains aquifer wells: depth-to-water measurements, whole record, from USGS, Texas and Nebraska",,,H:/MSU_GWB/datasets/merged_datasets/HPA_wells_water_level_timeseries.nc
+wimas_pods,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/kgs_arcgis/kgs_wimas_points_of_diversion.csv
+master_wells,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/kgs_arcgis/kgs_master_well_inventory_linked.csv
+wwc5,,,,H:/MSU_GWB/datasets/pilot test/ Water Well Completion Records (WWC5) Database - Kansas/wwc5_wells.txt
+aim_dir,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/aim_hpa_hydroshare
+lanid,"LANID annual irrigation maps 1997-2020 and derived layers, Ogallala aquifer, 30 m",,complete,H:/MSU_GWB/datasets/merged_datasets/LANID_30m_1997-2020_Ogallala.nc
+lanid_1820_dir,,,,H:/MSU_GWB/datasets/pilot test/LANID extended
+gssurgo,gSSURGO CONUS thematic attribute stack clipped to the High Plains (Ogallala) aquifer,,,H:/MSU_GWB/datasets/merged_datasets/USGS data/derived_usgs/GSSURGO_Ogallala_all_attrs_120m.nc
+dem,,,,H:/MSU_GWB/datasets/merged_datasets/GLO30_DEM_Ogallala_1arcsec.tif
+gridmet,gridMET daily surface meteorology over the Ogallala (High Plains) aquifer,1979-01-01 to 2026-10-05,complete,H:/MSU_GWB/datasets/merged_datasets/GRIDMET_Ogallala_lab_latest.nc
+smap_pilot,,,,H:/MSU_GWB/drive_local/MSUGWB/SMAP_L3E_Kansas_pilot
+smap_reprocessed,"SMAP Enhanced L3 radiometer soil moisture and VOD (SPL3SMP_E v006), High Plains aquifer subset",2015-03-31T12:00:00Z to 2026-11-13T12:00:00Z,,H:/MSU_GWB/datasets/merged_datasets/SPL3SMP_E_Ogallala_reprocessed_20261020.nc
+smap_full_old,SMAP Enhanced L3 Radiometer Soil Moisture + VOD (SPL3SMP_E) — Ogallala ROI Subset,2015-03-31T12:00:00Z to 2026-09-15T12:00:00Z,,H:/MSU_GWB/datasets/merged_datasets/SPL3SMP_E_VOD_Ogallala_FULL.nc
+cdl_tiles,,,,H:/MSU_GWB/drive_local/MSUGWB/USDA_NASS_CDL_30m_tiles
+openet_tiles,,,,H:/MSU_GWB/drive_local/MSUGWB/OPENET_v2_1_monthly_30m_tiles_KS_pilot
+mieno_repo,,,,H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-13/mieno_github/Drought-Production-Risk-Aquifer
