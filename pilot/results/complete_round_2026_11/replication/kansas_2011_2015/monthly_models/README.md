@@ -1,4 +1,4 @@
-# Monthly models C1, P1, J1, T1 - kansas_2011_2015 (EXPLORATORY)
+# Monthly models C1, P1, J1, T1 - kansas_2011_2015 (EXPLORATORY; re-run 2026-11-26)
 
 The pilot's monthly models C1, P1, J1, T1 for SW Nebraska and Texas High Plains (GW_ET_High_Plains_pilot.docx,
 Section 8; Kansas: phase3/main_models). EXPLORATORY for these regions: the committed round-2 plan names Option B as
@@ -22,6 +22,8 @@ Writes pilot_out/_main/replication/<region>/monthly/ and
 Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python -m pilot.replication.rep_monthly
 
 
+Re-run with each cell's mean thickness and Stage 1's fit (Next stpes.docx items 2-6): every error version, the eigenvalue check and both SE types (fixest shown). main_contrasts.csv and main_estimates.csv are the superseded first run.
+
 ## Masks
 
        mask  cell_months  cells  counties
@@ -30,22 +32,35 @@ Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python
 mask_common            0      0         0
 mask_timing       184967   8218        37
 
-## Contrasts (ensemble, base error per cell)
+## Contrasts (ensemble, fixest SE)
 
-   contrast model sample corrected  value_mm  lo_mm  hi_mm     n  cells  clusters
-peak demand    P1   peak      True      7.36 -19.27  33.99 36736 8216.0      37.0
-peak demand    P1   peak     False      3.30 -10.24  16.84 36736 8216.0      37.0
-        NaN    P1 common       NaN       NaN    NaN    NaN     0    NaN       NaN
+model       term                 version  contrast_mm  lo_mm  hi_mm  min_eig_S_minus_G     n  cells  dry_county_years
+   P1 A:D_season             uncorrected        -9.55 -19.08  -0.02                NaN 36736   8216                56
+   P1   A:D_peak             uncorrected         3.86  -7.60  15.33                NaN 36736   8216                56
+   P1 A:D_season independent (share 0.5)       -16.12 -34.02   1.78         1601920.09 36736   8216                56
+   P1   A:D_peak independent (share 0.5)         6.24 -16.60  29.08         1601920.09 36736   8216                56
+   P1 A:D_season     spatial (share 0.5)       -15.40 -32.29   1.49         1603197.50 36736   8216                56
+   P1   A:D_peak     spatial (share 0.5)         5.97 -15.47  27.40         1603197.50 36736   8216                56
+   P1 A:D_season    spatial (share 0.25)       -13.36 -27.36   0.64         1606887.03 36736   8216                56
+   P1   A:D_peak    spatial (share 0.25)         5.36 -11.98  22.69         1606887.03 36736   8216                56
+   P1 A:D_season     spatial (share 1.0)       -22.08 -51.76   7.60         1586791.53 36736   8216                56
+   P1   A:D_peak     spatial (share 1.0)         7.17 -33.36  47.71         1586791.53 36736   8216                56
 
-## T1 timing model (corrected)
+## T1 timing model
 
-               term  beta_corrected  lo_corrected  hi_corrected      n  clusters
-                  A          -0.052        -0.091        -0.013 184967        37
-         A:exposure           0.000        -0.000         0.001 184967        37
-             A:peak          -0.291        -0.731         0.150 184967        37
-    A:exposure:peak           0.002        -0.001         0.004 184967        37
-      rzws:exposure           0.000        -0.000         0.000 184967        37
-corn_years:exposure           0.013         0.006         0.020 184967        37
+model            term                        version se_type   beta    se     lo    hi  min_eig_S_minus_G  diagG_over_S      n  cells  counties  dry_county_years
+   T1      A:exposure                    uncorrected  fixest  0.000 0.000 -0.000 0.000         266400.052         0.389 184967   8218        37                56
+   T1      A:exposure                    uncorrected current  0.000 0.000 -0.000 0.000         266400.052         0.389 184967   8218        37                56
+   T1          A:peak                    uncorrected  fixest -0.172 0.111 -0.397 0.054         266400.052         0.382 184967   8218        37                56
+   T1          A:peak                    uncorrected current -0.172 0.126 -0.428 0.085         266400.052         0.382 184967   8218        37                56
+   T1 A:exposure:peak                    uncorrected  fixest  0.001 0.001 -0.000 0.002         266400.052         0.375 184967   8218        37                56
+   T1 A:exposure:peak                    uncorrected current  0.001 0.001 -0.000 0.002         266400.052         0.375 184967   8218        37                56
+   T1      A:exposure corrected (spatial, share 0.5)  fixest  0.000 0.000 -0.000 0.001         266400.052         0.389 184967   8218        37                56
+   T1      A:exposure corrected (spatial, share 0.5) current  0.000 0.000 -0.000 0.001         266400.052         0.389 184967   8218        37                56
+   T1          A:peak corrected (spatial, share 0.5)  fixest -0.275 0.182 -0.645 0.095         266400.052         0.382 184967   8218        37                56
+   T1          A:peak corrected (spatial, share 0.5) current -0.275 0.208 -0.696 0.146         266400.052         0.382 184967   8218        37                56
+   T1 A:exposure:peak corrected (spatial, share 0.5)  fixest  0.002 0.001 -0.000 0.004         266400.052         0.375 184967   8218        37                56
+   T1 A:exposure:peak corrected (spatial, share 0.5) current  0.002 0.001 -0.001 0.004         266400.052         0.375 184967   8218        37                56
 
 ## Support of the evaluation points
 

@@ -30,13 +30,13 @@ Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python
 | test | sample | outcome | contrast | lo | hi | outcome_mean | n | units | counties | years | dry_county_years | lema_unit_years |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | (a) task 11 | all units | acres_share | 0.001 | -0.001 | 0.003 | 0.894 | 177593 | 14560 | 37 | 2011-2023 | 144 | 16645 |
-| (a) task 11 | all units | af | -4.92 | -8.61 | -1.24 | 206 | 177593 | 14560 | 37 | 2011-2023 | 144 | 16645 |
-| (a) task 11 | all units | depth_mm | -2.71 | -8.34 | 2.92 | 338 | 177593 | 14560 | 37 | 2011-2023 | 144 | 16645 |
-| (a) task 11 | corn units | acres_share | -0.001 | -0.004 | 0.003 | 0.915 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
-| (a) task 11 | corn units | af | -1.79 | -8.28 | 4.7 | 230 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
-| (a) task 11 | corn units | depth_mm | -0.818 | -6.72 | 5.08 | 369 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
-| (b) same unit-years | clear-link cohort units | depth_mm | -5.35 | -16.5 | 5.81 | 352 | 30380 | 3935 | 37 | 2016-2023 | 53 | 5879 |
-| (b) same unit-years | clear-link cohort units | et_julaug_mm | -5.48 | -10.1 | -0.82 | 354 | 30380 | 3935 | 37 | 2016-2023 | 53 | 5879 |
+| (a) task 11 | all units | af | -4.92 | -8.45 | -1.4 | 206 | 177593 | 14560 | 37 | 2011-2023 | 144 | 16645 |
+| (a) task 11 | all units | depth_mm | -2.71 | -8.09 | 2.67 | 338 | 177593 | 14560 | 37 | 2011-2023 | 144 | 16645 |
+| (a) task 11 | corn units | acres_share | -0.001 | -0.004 | 0.002 | 0.915 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
+| (a) task 11 | corn units | af | -1.79 | -8 | 4.42 | 230 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
+| (a) task 11 | corn units | depth_mm | -0.818 | -6.46 | 4.83 | 369 | 72520 | 5654 | 37 | 2011-2023 | 144 | 8342 |
+| (b) same unit-years | clear-link cohort units | depth_mm | -5.35 | -15.7 | 5 | 352 | 30380 | 3935 | 37 | 2016-2023 | 53 | 5879 |
+| (b) same unit-years | clear-link cohort units | et_julaug_mm | -5.48 | -9.8 | -1.16 | 354 | 30380 | 3935 | 37 | 2016-2023 | 53 | 5879 |
 
 Outcome units: acres_share = fraction of the unit's largest reported acres; af = acre-feet per unit-year; depth_mm and et_julaug_mm = mm.
 

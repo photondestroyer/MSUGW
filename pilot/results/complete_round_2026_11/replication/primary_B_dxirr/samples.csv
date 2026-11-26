@@ -1,4 +1,4 @@
-sample,n,cells,cohort_cells,rainfed_cells,counties,years,columns,dropped
-kansas_2011_2015,101271,20970,8352,12618,37,2011-2015,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none
-sw_nebraska,65904,9040,6716,2324,13,2016-2024,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit_D limit_D_Irr D_Irr,limit limit_Irr
-texas_high_plains,26510,7549,3522,4027,36,2016-2024,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none
+sample,n,cells,cohort_cells,rainfed_cells,counties,years,dry_county_years,columns,dropped
+kansas_2011_2015,101271,20970,8352,12618,37,2011-2015,56,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none
+sw_nebraska,65904,9040,6716,2324,13,2016-2024,35,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit_D limit_D_Irr D_Irr,limit limit_Irr
+texas_high_plains,26510,7549,3522,4027,36,2016-2024,65,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none

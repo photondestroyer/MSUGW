@@ -37,8 +37,8 @@ WIMAS reported acres, all units (2011-13 -> 2021-23)             all  0.946 0.92
 
 ## Thin (< 30 m) minus thick (>= 50 m), within county
 
-                                              source  difference     lo     hi     n  counties
-WIMAS reported acres, all units (2011-13 -> 2021-23)      -0.066 -0.098 -0.033 10080        37
-              WIMAS reported acres, clear-link units      -0.070 -0.116 -0.024  7497        37
-    LANID map, clear-link cells (2011-13 -> 2018-20)      -0.049 -0.086 -0.011  5723        37
-  AIM-HPA map, clear-link cells (2011-13 -> 2015-17)      -0.038 -0.064 -0.011  5704        37
+                                              source  difference     lo     hi  lo_current  hi_current     n  counties
+WIMAS reported acres, all units (2011-13 -> 2021-23)      -0.066 -0.098 -0.033      -0.098      -0.033 10080        37
+              WIMAS reported acres, clear-link units      -0.070 -0.115 -0.025      -0.116      -0.024  7497        37
+    LANID map, clear-link cells (2011-13 -> 2018-20)      -0.049 -0.086 -0.012      -0.086      -0.011  5723        37
+  AIM-HPA map, clear-link cells (2011-13 -> 2015-17)      -0.038 -0.064 -0.012      -0.064      -0.011  5704        37

@@ -46,8 +46,10 @@ def thin_minus_thick(d, y):
     s = d[d.cls.isin(["< 30 m", ">= 50 m"])]
     X = (s.cls == "< 30 m").to_numpy(float)
     f = stats.fe_ols(s[y].to_numpy(float), X, fe=[s.county.to_numpy()], cluster=s.county.to_numpy())
-    lo, hi = stats.ci95(float(f["beta"][0]), float(f["se"][0]), f["n_clusters"])
-    return dict(difference=float(f["beta"][0]), lo=float(lo), hi=float(hi), n=int(f["n"]), counties=int(f["n_clusters"]))
+    lo, hi = stats.ci95(float(f["beta"][0]), float(f["se"][0]) * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1))), f["n_clusters"])   # fixest
+    lc, hc = stats.ci95(float(f["beta"][0]), float(f["se"][0]), f["n_clusters"])
+    return dict(difference=float(f["beta"][0]), lo=float(lo), hi=float(hi), lo_current=float(lc), hi_current=float(hc),
+                n=int(f["n"]), counties=int(f["n_clusters"]))
 
 
 def main():

@@ -32,10 +32,12 @@ def fit(d, dcol, label, **meta):
     keep = Xw.std(axis=0) > 1e-9 * np.maximum(X.std(axis=0), 1e-12)
     keep[0] = True
     f = stats.fe_ols(d.y.to_numpy(float), X[:, keep], fe=fe, cluster=d.county.to_numpy())
-    se = float(f["se"][0]) * abs(K)
+    se_c = float(f["se"][0]) * abs(K)
+    se = se_c * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1)))                           # fixest headline, current beside (2026-11-26)
     lo, hi = stats.ci95(float(f["beta"][0] * K), se, f["n_clusters"])
+    lc, hc = stats.ci95(float(f["beta"][0] * K), se_c, f["n_clusters"])
     return dict(test=label, drought=dcol, contrast_pp=float(f["beta"][0] * K), se_pp=se, lo_pp=float(lo),
-                hi_pp=float(hi), mean_still_pp=float(d.y.mean()), n=int(f["n"]), units=int(d.unit.nunique()),
+                hi_pp=float(hi), lo_current_pp=float(lc), hi_current_pp=float(hc), mean_still_pp=float(d.y.mean()), n=int(f["n"]), units=int(d.unit.nunique()),
                 counties=int(f["n_clusters"]), years=f"{d.year.min()}-{d.year.max()}", **meta)
 
 

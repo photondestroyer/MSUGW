@@ -28,18 +28,23 @@ PK = (6, 7, 8)
 
 
 def con(f, k, **meta):
+    """Contrast with the fixest/xtreg-type SE as headline (lo_mm, hi_mm; Next stpes.docx item 6) and the current
+    small-sample factor beside it (lo_current_mm, hi_current_mm)."""
     from ..common import stats
-    se = float(np.sqrt(max(f["cov"][0, 0], 0))) * abs(k)
+    se_c = float(np.sqrt(max(f["cov"][0, 0], 0))) * abs(k)
+    se = se_c * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1)))
     v = float(f["beta"][0] * k)
     lo, hi = stats.ci95(v, se, f["n_clusters"])
-    return dict(contrast_mm=v, se_mm=se, lo_mm=float(lo), hi_mm=float(hi), n=int(f["n"]),
-                counties=int(f["n_clusters"]), **meta)
+    lc, hc = stats.ci95(v, se_c, f["n_clusters"])
+    return dict(contrast_mm=v, se_mm=se, lo_mm=float(lo), hi_mm=float(hi), se_current_mm=se_c,
+                lo_current_mm=float(lc), hi_current_mm=float(hc), n=int(f["n"]), counties=int(f["n_clusters"]), **meta)
 
 
 def run(d, y, k=K, **meta):
     d = d.assign(y=np.asarray(y, float)).pipe(lambda x: x[np.isfinite(x.y.to_numpy(float))]).reset_index(drop=True)
     f, X, fe = fit_a(d)
-    return con(f, k, cells=int(d.cell_id.nunique()), **meta), (d, f, X, fe)
+    dry = int(d.loc[d.dry_season.astype(bool), ["county", "year"]].drop_duplicates().shape[0]) if "dry_season" in d else -1
+    return con(f, k, cells=int(d.cell_id.nunique()), dry_county_years=dry, **meta), (d, f, X, fe)
 
 
 def peak(d, dom):
@@ -129,10 +134,13 @@ def main():
     M = list(C.ET_MODELS)
     cols = ([f"{E}_irr_julaug"] + [f"{E}_irr_m{m}" for m in range(5, 10)] + [f"{E}_all_m{m}" for m in PK]
             + [f"et_{m}_irr_julaug" for m in M])
-    prim, sec, loo, mon, gap, trend, sdec, surf, share = ([] for _ in range(9))
+    prim, sec, loo, mon, gap, trend, sdec, surf, share, mats = ([] for _ in range(10))
     for sample in SAMPLES:
         d = PB.design(sample, et_cols=cols, require_y=False)          # y = whole-cell July-August
         d = d.merge(peak_month(sample, d), on=["county", "year"], how="left")
+        wy = pd.read_parquet(f"{C.LOCAL_OUT}/_main/replication/{sample}/weather_county_year.parquet")
+        d = d.merge(wy.assign(county=wy.county.astype(str))[["county", "year", "dry_season"]], on=["county", "year"],
+                    how="left")
         co, rf = d[d.irr > 0].copy(), d[d.irr == 0].copy()
         q1, q2 = np.quantile(co.drop_duplicates("cell_id").A_raw, [1 / 3, 2 / 3])
         assert q1 < q2, (sample, q1, q2)
@@ -141,11 +149,20 @@ def main():
         # primary, uncorrected and corrected
         r, (dd, f, X, fe) = run(co, co[f"{E}_irr_julaug"], sample=sample, version="uncorrected")
         prim.append(r)
-        if PB.CORRECT[sample]:
-            fc, extra = PB.corrected(sample, dd, f, X, fe, 0.5, rs, T=dd.deficit_season_mm.to_numpy(float)[:, None])
-            prim.append(dict(con(fc, K, cells=r["cells"], sample=sample, version="corrected (share 0.5)"), **extra)
-                        if fc is not None else dict(sample=sample, version="corrected (share 0.5)", **extra,
-                                                    note="S - G not positive definite"))
+        # every error version (Next stpes.docx items 4-5); share-0.5 spatial first so its draws reproduce earlier runs;
+        # Texas: diagnostics only (plan section 7: projected error share above 0.9 -> uncorrected only)
+        for bshare, indep in ((0.5, False), (0.25, False), (1.0, False), (0.5, True)):
+            if not PB.CORRECT[sample] and indep:
+                continue
+            ver = f"corrected ({'independent errors, ' if indep else ''}share {bshare})"
+            fc, extra = PB.corrected(sample, dd, f, X, fe, bshare, rs, T=dd.deficit_season_mm.to_numpy(float)[:, None],
+                                     independent=indep, mats=mats)
+            if fc is not None and PB.CORRECT[sample]:
+                prim.append(dict(con(fc, K, cells=r["cells"], dry_county_years=r["dry_county_years"], sample=sample,
+                                     version=ver), **extra))
+            else:
+                prim.append(dict(sample=sample, version=ver, **extra, note="S - G not positive definite" if fc is None
+                                 else "not reported: projected error share above 0.9 (plan section 7)"))
 
         # secondary tests, cohort-only form
         ever = set(d.loc[d.limit > 0, "cell_id"])
@@ -216,12 +233,17 @@ def main():
 
     prim, sec, loo, mon, gap, trend, sdec, surf, share = (pd.DataFrame(x) for x in
                                                           (prim, sec, loo, mon, gap, trend, sdec, surf, share))
+    np.savez_compressed(f"{out}/correction_matrices.npz", **{
+        f"{m['sample']}__{m['errors']}_share{m['share']}__{k}": m[k] for m in mats for k in ("S", "G")})
     u = prim[(prim.version == "uncorrected") & prim["sample"].isin(CONF)].set_index("sample")
-    w = 1 / u.se_mm ** 2
-    mu, se = float((w * u.contrast_mm).sum() / w.sum()), float(np.sqrt(1 / w.sum()))
-    Q = float((w * (u.contrast_mm - mu) ** 2).sum())
-    pool = pd.DataFrame([dict(contrast_mm=mu, se_mm=se, lo_mm=mu - 1.959964 * se, hi_mm=mu + 1.959964 * se, Q=Q,
-                              df=len(u) - 1, I2=max(0.0, (Q - (len(u) - 1)) / Q) if Q > 0 else 0.0)])
+    pool = []
+    for se_t, col in (("fixest", "se_mm"), ("current", "se_current_mm")):
+        w = 1 / u[col] ** 2
+        mu, se = float((w * u.contrast_mm).sum() / w.sum()), float(np.sqrt(1 / w.sum()))
+        Q = float((w * (u.contrast_mm - mu) ** 2).sum())
+        pool.append(dict(se_type=se_t, contrast_mm=mu, se_mm=se, lo_mm=mu - 1.959964 * se, hi_mm=mu + 1.959964 * se,
+                         Q=Q, df=len(u) - 1, I2=max(0.0, (Q - (len(u) - 1)) / Q) if Q > 0 else 0.0))
+    pool = pd.DataFrame(pool)
     for t, n in ((prim, "primary"), (sec, "secondary"), (loo, "leave_one_out"), (mon, "by_month"), (gap, "yearly_gap"),
                  (trend, "yearly_trend"), (sdec, "s_deciles"), (surf, "surface"), (share, "cohort_share"),
                  (pool, "pool")):

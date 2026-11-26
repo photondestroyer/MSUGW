@@ -1,4 +1,4 @@
-# Monthly models C1, P1, J1, T1 - texas_high_plains (EXPLORATORY)
+# Monthly models C1, P1, J1, T1 - texas_high_plains (EXPLORATORY; re-run 2026-11-26)
 
 The pilot's monthly models C1, P1, J1, T1 for SW Nebraska and Texas High Plains (GW_ET_High_Plains_pilot.docx,
 Section 8; Kansas: phase3/main_models). EXPLORATORY for these regions: the committed round-2 plan names Option B as
@@ -22,6 +22,8 @@ Writes pilot_out/_main/replication/<region>/monthly/ and
 Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python -m pilot.replication.rep_monthly
 
 
+Re-run with each cell's mean thickness and Stage 1's fit (Next stpes.docx items 2-6): every error version, the eigenvalue check and both SE types (fixest shown). main_contrasts.csv and main_estimates.csv are the superseded first run.
+
 ## Masks
 
        mask  cell_months  cells  counties
@@ -30,31 +32,27 @@ Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python
 mask_common        10408   3412        28
 mask_timing        55094   3522        29
 
-## Contrasts (ensemble, base error per cell)
+## Contrasts (ensemble, fixest SE)
 
-     contrast model sample  corrected  value_mm  lo_mm  hi_mm     n  cells  clusters
-soil moisture    C1     sm       True     -2.79  -7.00   1.41 10408   3412        28
-soil moisture    C1     sm      False     16.60 -11.61  44.80 10408   3412        28
-  peak demand    P1   peak       True     -0.81  -3.49   1.88 11205   3522        29
-  peak demand    P1   peak      False      3.94 -15.08  22.97 11205   3522        29
-soil moisture    C1 common       True     -2.79  -6.98   1.41 10408   3412        28
-soil moisture    C1 common      False     16.60 -11.61  44.80 10408   3412        28
-  peak demand    P1 common       True     -1.23  -3.95   1.48 10408   3412        28
-  peak demand    P1 common      False      8.71 -15.60  33.01 10408   3412        28
-soil moisture    J1 common       True     -2.67  -7.19   1.84 10408   3412        28
-soil moisture    J1 common      False     15.53 -14.90  45.96 10408   3412        28
-  peak demand    J1 common       True     -0.07  -3.02   2.88 10408   3412        28
-  peak demand    J1 common      False      1.24 -25.90  28.38 10408   3412        28
+model       term     version  contrast_mm  lo_mm  hi_mm  min_eig_S_minus_G     n  cells  dry_county_years
+   C1 A:D_season uncorrected        -1.55 -16.37  13.27                NaN 10408   3412                48
+   C1        A:S uncorrected        19.47  -0.64  39.59                NaN 10408   3412                48
+   P1 A:D_season uncorrected         0.83 -18.94  20.59                NaN 11205   3522                51
+   P1   A:D_peak uncorrected         8.65  -7.21  24.51                NaN 11205   3522                51
+   J1 A:D_season uncorrected        -4.09 -31.81  23.63                NaN 10408   3412                48
+   J1        A:S uncorrected        16.75  -4.44  37.93                NaN 10408   3412                48
+   J1   A:D_peak uncorrected         4.61 -17.23  26.45                NaN 10408   3412                48
 
-## T1 timing model (corrected)
+## T1 timing model
 
-               term  beta_corrected  lo_corrected  hi_corrected     n  clusters
-                  A           0.030         0.006         0.055 55094        29
-         A:exposure          -0.000        -0.000        -0.000 55094        29
-             A:peak          -0.145        -0.328         0.038 55094        29
-    A:exposure:peak           0.001        -0.000         0.002 55094        29
-      rzws:exposure          -0.000        -0.001        -0.000 55094        29
-corn_years:exposure           0.020         0.005         0.034 55094        29
+model            term                        version se_type   beta    se     lo     hi  min_eig_S_minus_G  diagG_over_S       n  cells  counties  dry_county_years                                                         note
+   T1      A:exposure                    uncorrected  fixest  0.002 0.001  0.000  0.003      -4.087557e+10         7.776 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1      A:exposure                    uncorrected current  0.002 0.001 -0.000  0.003      -4.087557e+10         7.776 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1          A:peak                    uncorrected  fixest  1.313 0.609  0.066  2.561      -4.087557e+10         6.715 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1          A:peak                    uncorrected current  1.313 0.745 -0.212  2.839      -4.087557e+10         6.715 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1 A:exposure:peak                    uncorrected  fixest -0.007 0.003 -0.012 -0.001      -4.087557e+10         6.634 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1 A:exposure:peak                    uncorrected current -0.007 0.003 -0.014  0.000      -4.087557e+10         6.634 55094.0 3522.0      29.0              51.0                                                          NaN
+   T1             NaN corrected (spatial, share 0.5)     NaN    NaN   NaN    NaN    NaN      -4.087557e+10           NaN     NaN    NaN       NaN               NaN S - G not positive definite: corrected estimate not reported
 
 ## Support of the evaluation points
 

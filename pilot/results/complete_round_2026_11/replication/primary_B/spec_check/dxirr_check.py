@@ -21,13 +21,17 @@ for s in ("kansas_2011_2015", "sw_nebraska", "texas_high_plains"):
         keep = Xw.std(axis=0) > 1e-9 * np.maximum(Xs.std(axis=0), 1e-12)
         keep[0] = keep[1] = True
         f = stats.fe_ols(d.y.to_numpy(float), Xs[:, keep], fe=fe, cluster=d.county.to_numpy())
-        b = float(f["beta"][0] * K); se = float(np.sqrt(f["cov"][0, 0])) * abs(K)
+        b = float(f["beta"][0] * K); se_c = float(np.sqrt(f["cov"][0, 0])) * abs(K)
+        se = se_c * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1)))   # fixest headline (2026-11-26)
         lo, hi = stats.ci95(b, se, f["n_clusters"])
+        lc, hc = stats.ci95(b, se_c, f["n_clusters"])
         rain = float(f["beta"][1] * K)  # rainfed thickness contrast (Abar x D); irrigated = sum
-        rows.append((s, name, round(b, 2), round(float(lo), 2), round(float(hi), 2), round(rain, 2), round(b + rain, 2)))
+        rows.append((s, name, round(b, 2), round(float(lo), 2), round(float(hi), 2), round(float(lc), 2),
+                     round(float(hc), 2), round(rain, 2), round(b + rain, 2)))
         print(rows[-1], flush=True)
 
 import pandas as pd
-out = pd.DataFrame(rows, columns=["sample", "spec", "contrast_mm", "lo_mm", "hi_mm", "rainfed_mm", "irrigated_mm"])
+out = pd.DataFrame(rows, columns=["sample", "spec", "contrast_mm", "lo_mm", "hi_mm", "lo_current_mm", "hi_current_mm",
+                                  "rainfed_mm", "irrigated_mm"])
 print(out.to_string(index=False))
 out.to_csv(__file__.replace(".py", ".csv"), index=False)

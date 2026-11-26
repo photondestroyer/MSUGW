@@ -22,8 +22,8 @@ Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python
 
 ## Contrasts (percentage points, 20 m vs 70 m per 200 mm)
 
-                                          test drought  contrast_pp  se_pp  lo_pp  hi_pp  mean_still_pp      n  units  counties     years                     version
-     (a) LANID irrigated, cells active 2011-13       D       -0.214  1.506 -3.269  2.841         89.692  83034  11862        37 2014-2020                     primary
-     (a) LANID irrigated, cells active 2011-13  D_prev       -0.137  1.283 -2.739  2.466         89.692  83034  11862        37 2014-2020 secondary (previous-year D)
-(b) WIMAS acres reported, units active 2011-13       D       -0.245  0.297 -0.847  0.358         96.354 135320  13532        37 2014-2023                     primary
-(b) WIMAS acres reported, units active 2011-13  D_prev       -0.172  0.278 -0.736  0.393         96.354 135320  13532        37 2014-2023 secondary (previous-year D)
+                                          test drought  contrast_pp  se_pp  lo_pp  hi_pp  lo_current_pp  hi_current_pp  mean_still_pp      n  units  counties     years                     version
+     (a) LANID irrigated, cells active 2011-13       D       -0.214  1.392 -3.037  2.609         -3.269          2.841         89.692  83034  11862        37 2014-2020                     primary
+     (a) LANID irrigated, cells active 2011-13  D_prev       -0.137  1.186 -2.541  2.268         -2.739          2.466         89.692  83034  11862        37 2014-2020 secondary (previous-year D)
+(b) WIMAS acres reported, units active 2011-13       D       -0.245  0.281 -0.815  0.326         -0.847          0.358         96.354 135320  13532        37 2014-2023                     primary
+(b) WIMAS acres reported, units active 2011-13  D_prev       -0.172  0.264 -0.706  0.363         -0.736          0.393         96.354 135320  13532        37 2014-2023 secondary (previous-year D)

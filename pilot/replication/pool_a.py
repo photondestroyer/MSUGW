@@ -1,6 +1,6 @@
 """Pool of the Next stpes.docx primary test (Option A: cohort cells, July + August ensemble ET over baseline-irrigated
 pixels, Abar x D with the plan's controls). Per-sample contrasts are the 'Option A (cohort, irrigated pixels)' rows of
-secondary_B (uncorrected, current SE). Pool = inverse-variance mean of Texas, Nebraska and Kansas 2011-2015 (admitted
+secondary_B (uncorrected, fixest SE: Next stpes.docx item 6, 2026-11-26). Pool = inverse-variance mean of Texas, Nebraska and Kansas 2011-2015 (admitted
 by the version check, R11), normal 95% interval, Q and I2, as Next stpes.docx and analysis_plan.md section 8 define
 it; DerSimonian-Laird random effects beside it (not pre-registered). Kansas 2016-2024 (stage2, exploratory) is listed
 and never pooled. Option A has no irrigated term, so REP_DXIRR does not change it; REP_NECSD (Nebraska thickness with
@@ -36,12 +36,12 @@ def pool(rows):
 
 def main():
     sec = pd.read_csv(f"{RES}/replication/secondary_B{SFX}/results.csv")
-    rows = sec[(sec.test == TEST) & (sec.version == "uncorrected") & (sec.se_type == "current")].set_index("sample")
+    rows = sec[(sec.test == TEST) & (sec.version == "uncorrected") & (sec.se_type == "fixest")].set_index("sample")
     rows = rows.loc[["kansas_2011_2015", "sw_nebraska", "texas_high_plains"]]
     assert rows.se_mm.notna().all() and len(rows) == 3, rows
-    corr = sec[(sec.test == TEST) & (sec.version == "corrected (share 0.5)") & (sec.se_type == "current")]
+    corr = sec[(sec.test == TEST) & (sec.version == "corrected (share 0.5)") & (sec.se_type == "fixest")]
     ks = pd.read_csv(f"{RES}/stage2/primary/primary_kansas.csv")
-    ks = ks[(ks["sample"] == "all cohort cells") & (ks.version == "uncorrected") & (ks.se_type == "current")].iloc[0]
+    ks = ks[(ks["sample"] == "all cohort cells") & (ks.version == "uncorrected") & (ks.se_type == "fixest")].iloc[0]
     per = rows.reset_index()[["sample", "contrast_mm", "se_mm", "lo_mm", "hi_mm", "n", "cells", "counties"]]
     per["role"] = "confirmatory, pooled"
     per = pd.concat([per, pd.DataFrame([dict(sample="kansas_2016_2024", contrast_mm=ks.contrast_mm,

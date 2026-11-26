@@ -108,8 +108,9 @@ def gram(T, fe, draws_rows, k_ctrl):
     return out
 
 
-def fit(d, outcome, drought, draws, cellcode):
-    """One model on one sample: uncorrected + every error version, both SE versions, diagnostics, contrasts."""
+def fit(d, outcome, drought, draws, cellcode, mats=None):
+    """One model on one sample: uncorrected + every error version, both SE versions, diagnostics, contrasts.
+    mats (a list, optional): collects S and G of every corrected version (Next stpes.docx item 4)."""
     from ..common import stats
     X, T, names = design(d, drought)
     y = d[outcome].to_numpy(float)
@@ -130,6 +131,8 @@ def fit(d, outcome, drought, draws, cellcode):
             b, V = f["beta"], f["cov"]
         else:
             G = gram(T, fe, dr[:, cellcode], k - T.shape[1])
+            if mats is not None:
+                mats.append(dict(outcome=outcome, version=vname, names=names, S=S, G=G))
             M = S - G
             lam = float(np.linalg.eigvalsh((M + M.T) / 2).min())
             ratio = np.diag(G)[:T.shape[1]] / np.diag(S)[:T.shape[1]]

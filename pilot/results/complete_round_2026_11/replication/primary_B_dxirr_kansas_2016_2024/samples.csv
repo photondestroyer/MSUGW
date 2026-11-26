@@ -1,2 +1,2 @@
-sample,n,cells,cohort_cells,rainfed_cells,counties,years,columns,dropped
-kansas_2016_2024,171708,20159,7583,12576,37,2016-2024,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none
+sample,n,cells,cohort_cells,rainfed_cells,counties,years,dry_county_years,columns,dropped
+kansas_2016_2024,171708,20159,7583,12576,37,2016-2024,100,Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr,none

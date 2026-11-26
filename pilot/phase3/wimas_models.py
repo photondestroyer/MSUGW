@@ -42,22 +42,26 @@ def contrast(d, y, label, draws=None, cellcode=None, **meta):
         from .stage1 import gram
         Xw = stats.within(X, fe)
         S = Xw.T @ Xw
-        G = gram(D_[:, None], fe, draws[:, d.cell_id.map(cellcode).to_numpy()], X.shape[1] - 1)
-        lam = float(np.linalg.eigvalsh((S - G + (S - G).T) / 2).min())
-        diag = dict(min_eig_S_minus_G=lam, diagG_over_S=float(G[0, 0] / S[0, 0]))
-        if lam > 0:
-            Li = np.linalg.pinv(np.linalg.pinv(S) @ (S - G))
-            out.append(("corrected (spatial, share 0.5)", Li @ f["beta"], Li @ f["cov"] @ Li.T, diag))
-        else:
-            out.append(("corrected (spatial, share 0.5)", None, None, dict(diag, note="S - G not positive definite")))
+        for ver, dr in draws.items():                         # every error version (Next stpes.docx item 5)
+            G = gram(D_[:, None], fe, dr[:, d.cell_id.map(cellcode).to_numpy()], X.shape[1] - 1)
+            lam = float(np.linalg.eigvalsh((S - G + (S - G).T) / 2).min())
+            diag = dict(min_eig_S_minus_G=lam, diagG_over_S=float(G[0, 0] / S[0, 0]))
+            if lam > 0:
+                Li = np.linalg.pinv(np.linalg.pinv(S) @ (S - G))
+                out.append((ver, Li @ f["beta"], Li @ f["cov"] @ Li.T, diag))
+            else:
+                out.append((ver, None, None, dict(diag, note="S - G not positive definite")))
     rows = []
     for ver, b, V, extra in out:
         if b is None:
             rows.append(dict(base, version=ver, **extra))
             continue
-        se = float(np.sqrt(max(V[0, 0], 0))) * abs(K)
+        se_c = float(np.sqrt(max(V[0, 0], 0))) * abs(K)
+        se = se_c * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1)))                       # fixest headline, current beside (2026-11-26)
         lo, hi = stats.ci95(float(b[0] * K), se, f["n_clusters"])
-        rows.append(dict(base, version=ver, contrast=float(b[0] * K), se=se, lo=float(lo), hi=float(hi), **extra))
+        lc, hc = stats.ci95(float(b[0] * K), se_c, f["n_clusters"])
+        rows.append(dict(base, version=ver, contrast=float(b[0] * K), se=se, lo=float(lo), hi=float(hi),
+                         se_current=se_c, lo_current=float(lc), hi_current=float(hc), **extra))
     return rows if draws is not None else rows[0]
 
 
@@ -154,10 +158,16 @@ def main():
         cu = u.drop_duplicates("cell_id")[["cell_id", "county", "x5070", "y5070"]].join(se, on="cell_id")
         cu = cu.reset_index(drop=True)
         cg = pd.read_csv(os.path.join(os.path.dirname(os.path.dirname(WIMAS)), "stage1", "correlograms.csv"))
-        DR = correlated_draws(cu, cu.wse.to_numpy(), cu.bse.to_numpy(),
-                              fit_rho(cg[cg.field.str.startswith("water")].to_dict("records")),
-                              fit_rho(cg[cg.field.str.startswith("aquifer")].to_dict("records")), 50,
-                              np.random.default_rng(D.value("D28")["seed"]))
+        rho_w = fit_rho(cg[cg.field.str.startswith("water")].to_dict("records"))
+        rho_b = fit_rho(cg[cg.field.str.startswith("aquifer")].to_dict("records"))
+        rs = np.random.default_rng(D.value("D28")["seed"])
+        sw, DR = cu.wse.to_numpy(), {}
+        # share 0.5 spatial first, so the 2026-11-25 corrected rows reproduce exactly (same draws)
+        for share, indep in ((0.5, False), (0.25, False), (1.0, False), (0.5, True)):
+            sb = cu.bse.to_numpy() * np.sqrt(share / 0.5)
+            DR[f"corrected ({'independent' if indep else 'spatial'}, share {share})"] = (
+                rs.normal(size=(50, len(cu))) * np.sqrt(sw ** 2 + sb ** 2) if indep
+                else correlated_draws(cu, sw, sb, rho_w, rho_b, 50, rs))
         CC = {c: i for i, c in enumerate(cu.cell_id)}
 
     def add(rows, r):

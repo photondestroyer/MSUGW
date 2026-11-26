@@ -14,11 +14,11 @@ Writes pilot/results/complete_round_2026_11/replication/demand_tracking/{contras
 Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python -m pilot.replication.demand_tracking
 
 
-           sample  contrast     se      lo      hi  mean_slope_cohort  mean_slope_rainfed  cohort_cells  rainfed_cells  counties  median_months
- kansas_2011_2015   -0.1486 0.0276 -0.2045 -0.0926             0.1395             -0.2457          8352          12618        37           25.0
-      sw_nebraska   -0.1091 0.0499 -0.2178 -0.0005             0.3491             -0.3251          6716           2324        13           45.0
-texas_high_plains   -0.2052 0.0539 -0.3147 -0.0957            -0.0029             -0.2064          3522           4027        36           45.0
- kansas_2016_2024   -0.0769 0.0234 -0.1242 -0.0295             0.2880             -0.1403          7583          12576        37           45.0
+           sample  contrast     se      lo      hi  lo_current  hi_current  mean_slope_cohort  mean_slope_rainfed  cohort_cells  rainfed_cells  counties  median_months
+ kansas_2011_2015   -0.1486 0.0276 -0.2045 -0.0926     -0.2045     -0.0926             0.1395             -0.2457          8352          12618        37           25.0
+      sw_nebraska   -0.1091 0.0498 -0.2177 -0.0006     -0.2178     -0.0005             0.3491             -0.3251          6716           2324        13           45.0
+texas_high_plains   -0.2052 0.0538 -0.3144 -0.0960     -0.3147     -0.0957            -0.0029             -0.2064          3522           4027        36           45.0
+ kansas_2016_2024   -0.0769 0.0233 -0.1242 -0.0295     -0.1242     -0.0295             0.2880             -0.1403          7583          12576        37           45.0
 
            sample    role thickness_class  mean_slope  cells
  kansas_2011_2015 rainfed          < 30 m      -0.209   8494

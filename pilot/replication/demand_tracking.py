@@ -67,9 +67,12 @@ def main():
         f = stats.fe_ols(s.slope.to_numpy(float), np.column_stack([A * I, A, I]), fe=[s.county.to_numpy()],
                          cluster=s.county.to_numpy())
         k = PB.A_LO - PB.A_HI
-        se = float(f["se"][0]) * abs(k)
+        se_c = float(f["se"][0]) * abs(k)
+        se = se_c * float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1)))                       # fixest headline, current beside (2026-11-26)
         lo, hi = stats.ci95(float(f["beta"][0] * k), se, f["n_clusters"])
+        lc, hc = stats.ci95(float(f["beta"][0] * k), se_c, f["n_clusters"])
         con.append(dict(sample=sample, contrast=float(f["beta"][0] * k), se=se, lo=float(lo), hi=float(hi),
+                        lo_current=float(lc), hi_current=float(hc),
                         mean_slope_cohort=float(s.slope[I > 0].mean()), mean_slope_rainfed=float(s.slope[I == 0].mean()),
                         cohort_cells=int((I > 0).sum()), rainfed_cells=int((I == 0).sum()), counties=int(f["n_clusters"]),
                         median_months=float(s.n.median())))

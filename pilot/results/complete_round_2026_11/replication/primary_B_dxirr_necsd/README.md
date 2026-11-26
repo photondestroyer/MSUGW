@@ -23,37 +23,47 @@ Run:  PILOT_RUN_MODE=main PILOT_LOCAL_DRIVE=H:/MSU_GWB/drive_local/MSUGWB python
 
 ## Samples
 
-           sample      n  cells  cohort_cells  rainfed_cells  counties     years                                                                                         columns         dropped
- kansas_2011_2015 101271  20970          8352          12618        37 2011-2015 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr            none
-      sw_nebraska  68512   9233          6772           2461        13 2016-2024                 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit_D limit_D_Irr D_Irr limit limit_Irr
-texas_high_plains  26510   7549          3522           4027        36 2016-2024 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr            none
+           sample      n  cells  cohort_cells  rainfed_cells  counties     years  dry_county_years                                                                                         columns         dropped
+ kansas_2011_2015 101271  20970          8352          12618        37 2011-2015                56 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr            none
+      sw_nebraska  68512   9233          6772           2461        13 2016-2024                35                 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit_D limit_D_Irr D_Irr limit limit_Irr
+texas_high_plains  26510   7549          3522           4027        36 2016-2024                65 Abar_D_Irr Abar_D rzws_D rzws_D_Irr corn_D corn_D_Irr limit limit_D limit_Irr limit_D_Irr D_Irr            none
 
 ## Contrasts (mm, 20 m vs 70 m per 200 mm deficit; irrigated minus rainfed)
 
-           sample                version se_type  contrast_mm  se_mm   lo_mm   hi_mm  min_eig_S_minus_G  diagG_over_S  base_share
- kansas_2011_2015            uncorrected current       -2.322  1.816  -6.006   1.362                NaN           NaN         NaN
- kansas_2011_2015            uncorrected  fixest       -2.322  1.616  -5.599   0.955                NaN           NaN         NaN
- kansas_2011_2015  corrected (share 0.5) current       -2.645  2.880  -8.487   3.197              0.318         0.104        0.50
- kansas_2011_2015  corrected (share 0.5)  fixest       -2.645  2.562  -7.841   2.551              0.318         0.104        0.50
- kansas_2011_2015 corrected (share 0.25) current       -2.632  2.490  -7.682   2.417              0.318         0.076        0.25
- kansas_2011_2015 corrected (share 0.25)  fixest       -2.632  2.214  -7.123   1.859              0.318         0.076        0.25
- kansas_2011_2015  corrected (share 1.0) current       33.010 33.632 -35.200 101.219              0.318         0.156        1.00
- kansas_2011_2015  corrected (share 1.0)  fixest       33.010 29.914 -27.659  93.678              0.318         0.156        1.00
-      sw_nebraska            uncorrected current       -4.468  2.402  -9.702   0.766                NaN           NaN         NaN
-      sw_nebraska            uncorrected  fixest       -4.468  2.232  -9.331   0.396                NaN           NaN         NaN
-      sw_nebraska  corrected (share 0.5) current       -4.924  2.915 -11.276   1.428        3685873.734         0.031        0.50
-      sw_nebraska  corrected (share 0.5)  fixest       -4.924  2.709 -10.827   0.979        3685873.734         0.031        0.50
-      sw_nebraska corrected (share 0.25) current       -4.742  2.682 -10.587   1.102        3766644.575         0.019        0.25
-      sw_nebraska corrected (share 0.25)  fixest       -4.742  2.493 -10.173   0.689        3766644.575         0.019        0.25
-      sw_nebraska  corrected (share 1.0) current       -5.132  3.592 -12.960   2.695        3495222.013         0.055        1.00
-      sw_nebraska  corrected (share 1.0)  fixest       -5.132  3.338 -12.406   2.141        3495222.013         0.055        1.00
-texas_high_plains            uncorrected current        2.594 14.930 -27.716  32.905                NaN           NaN         NaN
-texas_high_plains            uncorrected  fixest        2.594 12.571 -22.927  28.116                NaN           NaN         NaN
+           sample                                   version se_type  contrast_mm  se_mm   lo_mm   hi_mm  min_eig_S_minus_G  diagG_over_S  base_share      errors  diagG_over_S_col1                        note
+ kansas_2011_2015                               uncorrected current       -2.322  1.816  -6.006   1.362                NaN           NaN         NaN         NaN                NaN                         NaN
+ kansas_2011_2015                               uncorrected  fixest       -2.322  1.616  -5.599   0.955                NaN           NaN         NaN         NaN                NaN                         NaN
+ kansas_2011_2015                     corrected (share 0.5) current       -2.645  2.880  -8.487   3.197       3.180000e-01         0.104        0.50     spatial              0.631                         NaN
+ kansas_2011_2015                     corrected (share 0.5)  fixest       -2.645  2.562  -7.841   2.551       3.180000e-01         0.104        0.50     spatial              0.631                         NaN
+ kansas_2011_2015                    corrected (share 0.25) current       -2.632  2.490  -7.682   2.417       3.180000e-01         0.076        0.25     spatial              0.488                         NaN
+ kansas_2011_2015                    corrected (share 0.25)  fixest       -2.632  2.214  -7.123   1.859       3.180000e-01         0.076        0.25     spatial              0.488                         NaN
+ kansas_2011_2015                     corrected (share 1.0) current       33.010 33.632 -35.200 101.219       3.180000e-01         0.156        1.00     spatial              0.907                         NaN
+ kansas_2011_2015                     corrected (share 1.0)  fixest       33.010 29.914 -27.659  93.678       3.180000e-01         0.156        1.00     spatial              0.907                         NaN
+ kansas_2011_2015 corrected (independent errors, share 0.5) current       -2.524  2.945  -8.498   3.449       3.180000e-01         0.107        0.50 independent              0.663                         NaN
+ kansas_2011_2015 corrected (independent errors, share 0.5)  fixest       -2.524  2.620  -7.837   2.789       3.180000e-01         0.107        0.50 independent              0.663                         NaN
+      sw_nebraska                               uncorrected current       -4.468  2.402  -9.702   0.766                NaN           NaN         NaN         NaN                NaN                         NaN
+      sw_nebraska                               uncorrected  fixest       -4.468  2.232  -9.331   0.396                NaN           NaN         NaN         NaN                NaN                         NaN
+      sw_nebraska                     corrected (share 0.5) current       -4.901  2.909 -11.240   1.438       3.689196e+06         0.030        0.50     spatial              0.221                         NaN
+      sw_nebraska                     corrected (share 0.5)  fixest       -4.901  2.704 -10.792   0.990       3.689196e+06         0.030        0.50     spatial              0.221                         NaN
+      sw_nebraska                    corrected (share 0.25) current       -4.734  2.688 -10.591   1.122       3.765487e+06         0.019        0.25     spatial              0.137                         NaN
+      sw_nebraska                    corrected (share 0.25)  fixest       -4.734  2.498 -10.177   0.708       3.765487e+06         0.019        0.25     spatial              0.137                         NaN
+      sw_nebraska                     corrected (share 1.0) current       -5.318  3.515 -12.977   2.341       3.500246e+06         0.057        1.00     spatial              0.405                         NaN
+      sw_nebraska                     corrected (share 1.0)  fixest       -5.318  3.266 -12.435   1.799       3.500246e+06         0.057        1.00     spatial              0.405                         NaN
+      sw_nebraska corrected (independent errors, share 0.5) current       -4.914  2.952 -11.347   1.518       3.676149e+06         0.033        0.50 independent              0.247                         NaN
+      sw_nebraska corrected (independent errors, share 0.5)  fixest       -4.914  2.743 -10.892   1.063       3.676149e+06         0.033        0.50 independent              0.247                         NaN
+texas_high_plains                               uncorrected current        2.594 14.930 -27.716  32.905                NaN           NaN         NaN         NaN                NaN                         NaN
+texas_high_plains                               uncorrected  fixest        2.594 12.571 -22.927  28.116                NaN           NaN         NaN         NaN                NaN                         NaN
+texas_high_plains                     corrected (share 0.5)     NaN          NaN    NaN     NaN     NaN      -7.482844e+10         1.402        0.50     spatial              5.496 S - G not positive definite
+texas_high_plains                    corrected (share 0.25)     NaN          NaN    NaN     NaN     NaN      -6.308511e+10         1.194        0.25     spatial              4.815 S - G not positive definite
+texas_high_plains                     corrected (share 1.0)     NaN          NaN    NaN     NaN     NaN      -9.625844e+10         1.779        1.00     spatial              6.723 S - G not positive definite
 
-## Pool (uncorrected, inverse-variance)
+## Pools (uncorrected; fixest SE first, current SE beside)
 
-                                         samples  contrast_mm  se_mm  lo_mm  hi_mm     Q  Q_df   Q_p  I2
-kansas_2011_2015, sw_nebraska, texas_high_plains       -3.049  1.442 -5.876 -0.223 0.652     2 0.722 0.0
+                                         samples se_type     Q  Q_df   Q_p  I2  tau2                               pool  contrast_mm  se_mm  lo_mm  hi_mm
+kansas_2011_2015, sw_nebraska, texas_high_plains  fixest 0.807     2 0.668 0.0   0.0    fixed effect (inverse variance)       -2.999  1.302 -5.550 -0.448
+kansas_2011_2015, sw_nebraska, texas_high_plains  fixest 0.807     2 0.668 0.0   0.0 random effects (DerSimonian-Laird)       -2.999  1.302 -5.550 -0.448
+kansas_2011_2015, sw_nebraska, texas_high_plains current 0.652     2 0.722 0.0   0.0    fixed effect (inverse variance)       -3.049  1.442 -5.876 -0.223
+kansas_2011_2015, sw_nebraska, texas_high_plains current 0.652     2 0.722 0.0   0.0 random effects (DerSimonian-Laird)       -3.049  1.442 -5.876 -0.223
 
 ## Leave-one-out range of the uncorrected contrast
 

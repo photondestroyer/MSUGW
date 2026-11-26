@@ -252,6 +252,54 @@ def assemble(region, cm_w, cy_w, S):
     return d.reset_index(drop=True), ets
 
 
+def timing_abar(dm, outcome, draws, code, mats):
+    """T1 with each cell's mean thickness (Next stpes.docx item 2): monthly ET May-September on cell x month and
+    county x month x year effects; Abar x (monthly exposure, peak indicator, exposure x peak), controls x exposure
+    (Abar alone is absorbed by the cell x month effects). Uncorrected and corrected (spatial, share 0.5), the latter
+    only when S - G is positive; both SE types; dry county-years."""
+    import pandas as pd
+    from ..common import stats
+    from ..phase3 import stage1 as S1
+    from ..phase3.main_models import CONTROLS
+    need = ["Abar", "deficit_mm", outcome, *CONTROLS]
+    d = dm[np.isfinite(dm[need].to_numpy(float)).all(axis=1)].reset_index(drop=True)
+    if len(d) < 50:
+        return pd.DataFrame()
+    pk, ex = d.is_peak.astype(float).to_numpy(), d.deficit_mm.to_numpy(float)
+    T = np.column_stack([ex, pk, ex * pk])
+    Z = d[list(CONTROLS)].to_numpy(float)
+    X = np.column_stack([d.Abar.to_numpy(float)[:, None] * T, Z * ex[:, None]])
+    names = ["A:exposure", "A:peak", "A:exposure:peak", "rzws:exposure", "corn_years:exposure"]
+    m = d.month.astype(str)
+    fe = [(d.cell_id + "_" + m).to_numpy(), (d.county.astype(str) + "_" + m + "_" + d.year.astype(str)).to_numpy()]
+    f = stats.fe_ols(d[outcome].to_numpy(float), X, fe=fe, cluster=d.county.to_numpy())
+    fx = f["df_resid"] / max(f["n"] - X.shape[1], 1)
+    Xw = stats.within(X, fe)
+    S = Xw.T @ Xw
+    G = S1.gram(T, fe, draws[:, d.cell_id.map(code).to_numpy()], Z.shape[1])
+    mats.append(dict(model="T1", version="spatial (share 0.5)", S=S, G=G))
+    lam = float(np.linalg.eigvalsh((S - G + (S - G).T) / 2).min())
+    vers = [("uncorrected", f["beta"], f["cov"])]
+    if lam > 0:
+        Li = np.linalg.pinv(np.linalg.pinv(S) @ (S - G))
+        vers.append(("corrected (spatial, share 0.5)", Li @ f["beta"], Li @ f["cov"] @ Li.T))
+    dry = int(d.loc[d.dry_season.astype(bool), ["county", "year"]].drop_duplicates().shape[0])
+    rows = []
+    for ver, b, V in vers:
+        for j, t in enumerate(names[:3]):
+            for se_t, sc in (("fixest", fx), ("current", 1.0)):
+                se = float(np.sqrt(max(V[j, j] * sc, 0)))
+                lo, hi = stats.ci95(float(b[j]), se, f["n_clusters"])
+                rows.append(dict(model="T1", term=t, version=ver, se_type=se_t, beta=float(b[j]), se=se, lo=float(lo),
+                                 hi=float(hi), min_eig_S_minus_G=lam, diagG_over_S=float(G[j, j] / S[j, j]),
+                                 n=int(f["n"]), cells=int(d.cell_id.nunique()), counties=int(f["n_clusters"]),
+                                 dry_county_years=dry))
+    if lam <= 0:
+        rows.append(dict(model="T1", version="corrected (spatial, share 0.5)", min_eig_S_minus_G=lam,
+                         note="S - G not positive definite: corrected estimate not reported"))
+    return pd.DataFrame(rows)
+
+
 def main(regions):
     import pandas as pd
     from .. import config as C
@@ -279,35 +327,66 @@ def main(regions):
                                    counties=int(d.loc[d[k], "county"].nunique()))
                               for k in ["mask_sm", "mask_peak", "mask_common", "mask_timing"]])
         print(f"{region}: {len(pk)} peak-month cohort cell-years\n{masks.to_string(index=False)}", flush=True)
-        est, con = [], []
-        mk = dict(sm=pk.mask_sm, peak=pk.mask_peak, common=pk.mask_common)
-        for model, sample, drought in MM.SAMPLES:
+        # plan section 10, 2026-11-26: Next stpes.docx items 2-6 (Stage 1's fit): each cell's mean thickness, no
+        # thickness main effect; independent and spatial errors (shares 0.25/0.5/1.0); eigenvalue check; both SEs.
+        # The earlier outputs (main_contrasts.csv, main_estimates.csv: pilot code, cell-year A) stay, superseded.
+        from ..phase3 import stage1 as S1
+        rms = lambda s: float(np.sqrt(np.mean(s ** 2)))
+        cellq = d.groupby("cell_id").agg(Abar=("A_m", "mean"), wse=("wte_se_m", rms), bse=("base_se_m", "first"),
+                                         county=("county", "first"), x5070=("x5070", "first"),
+                                         y5070=("y5070", "first")).reset_index()
+        d = d.merge(cellq[["cell_id", "Abar"]], on="cell_id")
+        pk = d[d.is_peak]
+        cg = pd.read_csv(f"{RES}/{region}/correlograms.csv" if not region.startswith("kansas") else
+                         os.path.join(os.path.dirname(RES), "stage1", "correlograms.csv"))
+        rho_w = S1.fit_rho(cg[cg.field.str.startswith("water")].to_dict("records"))
+        rho_b = S1.fit_rho(cg[cg.field.str.startswith("aquifer")].to_dict("records"))
+        sw, sb = cellq.wse.to_numpy(), cellq.bse.to_numpy()
+        draws = {"independent (share 0.5)": rs.normal(size=(S1.R_DRAWS, len(cellq))) * np.sqrt(sw ** 2 + sb ** 2)}
+        for share in (0.5, 0.25, 1.0):
+            draws[f"spatial (share {share})"] = S1.correlated_draws(cellq, sw, sb * np.sqrt(share / 0.5), rho_w,
+                                                                    rho_b, S1.R_DRAWS, rs)
+        code = {c: i for i, c in enumerate(cellq.cell_id)}
+        rows, mats = [], []
+        for model, msk, drought in (("C1", "mask_sm", ["S"]), ("P1", "mask_peak", ["deficit_peak_mm"]),
+                                    ("J1", "mask_common", ["S", "deficit_peak_mm"])):
             if region in NO_SMAP and "S" in drought:
                 continue
-            s = pk[mk[sample].astype(bool)]
+            s = pk[pk[msk].astype(bool)]
             for outcome in ets:
-                for be in (("cell", "district") if outcome == C.ET_ENSEMBLE and sample != "common" else ("cell",)):
-                    e, c = MM.estimate(s, outcome, model, sample, drought, rs, be)
-                    est += e
-                    con += c
-            print(f"  {model} on {sample} done", flush=True)
-        est += MM.timing(d[d.mask_timing.astype(bool)], C.ET_ENSEMBLE, rs)
+                need = ["Abar", "deficit_season_mm", outcome, "rzws_mm", "corn_years", *drought]
+                ss = s[np.isfinite(s[need].to_numpy(float)).all(axis=1)].reset_index(drop=True)
+                if len(ss) < 50 or ss.county.nunique() < 2:
+                    continue
+                mm = [] if outcome == C.ET_ENSEMBLE else None
+                rows += [dict(model=model, sample=msk, **r) for r in
+                         S1.fit(ss, outcome, drought, draws, ss.cell_id.map(code).to_numpy(), mats=mm)]
+                mats += [dict(m, model=model) for m in (mm or [])]
+            print(f"  {model} on {msk} done", flush=True)
+        con = pd.DataFrame(rows)
+        if region == "texas_high_plains" and len(con):              # plan section 7: Texas reported uncorrected only
+            cor = con.version != "uncorrected"
+            con.loc[cor, ["contrast_mm", "se_mm", "lo_mm", "hi_mm"]] = np.nan
+            con.loc[cor, "note"] = "not reported: projected error share above 0.9 (plan section 7)"
+        tim = timing_abar(d[d.mask_timing.astype(bool)], C.ET_ENSEMBLE, draws["spatial (share 0.5)"], code, mats)
         sup = pd.DataFrame(MM.support(pk[pk.mask_peak.astype(bool)], ["deficit_peak_mm"]) +
                            ([] if region in NO_SMAP else MM.support(pk[pk.mask_sm.astype(bool)], ["S"])))
-        est, con = pd.DataFrame(est), pd.DataFrame(con)
-        est.to_csv(f"{out}/main_estimates.csv", index=False)
-        con.to_csv(f"{out}/main_contrasts.csv", index=False)
+        con.to_csv(f"{out}/contrasts.csv", index=False)
+        tim.to_csv(f"{out}/timing.csv", index=False)
         sup.to_csv(f"{out}/main_support.csv", index=False)
         masks.to_csv(f"{out}/masks.csv", index=False)
-        sel = con[(con.outcome == C.ET_ENSEMBLE) & (con.base_error == "cell")] if len(con) else con
-        show = sel[["contrast", "model", "sample", "corrected", "value_mm", "lo_mm", "hi_mm", "n", "cells",
-                    "clusters"]].round(2) if len(sel) else sel
-        t1 = (est[est.model == "T1"][["term", "beta_corrected", "lo_corrected", "hi_corrected", "n", "clusters"]].round(3)
-              if len(est) and "model" in est else est)
-        lines = [f"# Monthly models C1, P1, J1, T1 - {region} (EXPLORATORY)", "", __doc__, "", "## Masks", "",
-                 masks.to_string(index=False), "", "## Contrasts (ensemble, base error per cell)", "",
-                 show.to_string(index=False), "", "## T1 timing model (corrected)", "", t1.to_string(index=False), "",
-                 "## Support of the evaluation points", "", sup.round(2).to_string(index=False)]
+        np.savez_compressed(f"{out}/correction_matrices.npz", **{
+            f"{m['model']}__{m['version']}__{k}": m[k] for m in mats for k in ("S", "G")})
+        sel = con[(con.outcome == C.ET_ENSEMBLE) & con.se_type.eq("fixest")] if len(con) else con
+        show = sel[["model", "term", "version", "contrast_mm", "lo_mm", "hi_mm", "min_eig_S_minus_G", "n", "cells",
+                    "dry_county_years"]].round(2) if len(sel) else sel
+        lines = [f"# Monthly models C1, P1, J1, T1 - {region} (EXPLORATORY; re-run 2026-11-26)", "", __doc__, "",
+                 "Re-run with each cell's mean thickness and Stage 1's fit (Next stpes.docx items 2-6): every error "
+                 "version, the eigenvalue check and both SE types (fixest shown). main_contrasts.csv and "
+                 "main_estimates.csv are the superseded first run.", "", "## Masks", "", masks.to_string(index=False), "",
+                 "## Contrasts (ensemble, fixest SE)", "", show.to_string(index=False), "", "## T1 timing model", "",
+                 tim.round(3).to_string(index=False), "", "## Support of the evaluation points", "",
+                 sup.round(2).to_string(index=False)]
         with open(f"{out}/README.md", "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
         print("\n".join(lines[8:]), flush=True)

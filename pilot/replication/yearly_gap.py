@@ -57,7 +57,8 @@ def main():
                        deficit_mm=float(co.drop_duplicates("county").deficit_season_mm.mean()),
                        counties=int(f2["n_clusters"]), cohort_cells=int(co.cell_id.nunique()))
             for k, f in (("cohort", f1), ("beyond_rainfed", f2)):
-                lo, hi = stats.ci95(float(f["beta"][0]), float(f["se"][0]), f["n_clusters"])
+                sc = float(np.sqrt(f["df_resid"] / max(f["n"] - len(f["beta"]), 1))) if k == "beyond_rainfed" else 1.0   # fixest: county effects nested (f1 has none)
+                lo, hi = stats.ci95(float(f["beta"][0]), float(f["se"][0]) * sc, f["n_clusters"])
                 row.update({f"{k}_gap_mm": float(f["beta"][0]), f"{k}_lo": float(lo), f"{k}_hi": float(hi)})
             yr.append(row)
         g = pd.DataFrame([r for r in yr if r["sample"] == sample])
