@@ -18,8 +18,9 @@ SRC = HERE / "OpenET_Monthly_30m_Ogallala.ipynb"
 MASTER = json.load(open(SRC, encoding="utf-8"))
 
 
-def build(key, dst_name):
-    r = RG.REGIONS[key]
+def build(key, dst_name, r=None):
+    """r: a region given directly (same keys as regions.REGIONS, plus optional tile_why / tile_note texts)."""
+    r = r or RG.REGIONS[key]
     nb = copy.deepcopy(MASTER)
     cells = nb["cells"]
 
@@ -44,11 +45,11 @@ def build(key, dst_name):
         f'ONLY_CALENDAR_MONTHS = {RG.MONTHS}   # {tag}: May-September, the months every planned test uses (~5/12\n'
         '                           # of whole years). None -> whole years; the missing months can be added later\n')
     sub(2, 'ONLY_TILES = None          # None -> every tile; or e.g. ["z14e02n29", "z14e02n28"] (to split the work over sessions)',
-        'ONLY_TILES = ' + json.dumps(r["new_tiles"]) + '\n'
+        'ONLY_TILES = ' + json.dumps(r["new_tiles"]) + '\n' + r.get("tile_note",
         f'                           # {tag}: tiles overlapping the {r["counties"]} {r["label"]} counties by > 1 km2\n'
         f'                           # (pilot/replication/regions.py). Also overlapping, already in the Kansas export\n'
         f'                           # (2016-2024, every aquifer pixel), so not fetched: {", ".join(r["shared_tiles"])}.\n'
-        '                           # Zone 13 and 14 both appear: the region straddles -102 deg, where each zone\'s images stop')
+        '                           # Zone 13 and 14 both appear: the region straddles -102 deg, where each zone\'s images stop'))
     sub(2, 'OPENET_VERSION = "v2_1"    # which release to fetch.',
         f'OPENET_VERSION = "v2_1"    # {tag}: keep v2_1 (the Kansas release). Which release to fetch.')
     # ---- cell 3: own output folder ----
@@ -96,7 +97,7 @@ one that made the Kansas export; only these differ (each marked `{tag}` in the c
 | `OPENET_VERSION` | `v2_1` | the Kansas release |
 | `START_MONTH`, `STOP_MONTH` | `{RG.YEARS[0]}-01` to `{RG.YEARS[-1]}-12` | the panel years |
 | `ONLY_CALENDAR_MONTHS` | `{RG.MONTHS}` | every planned test uses May-September (about 5/12 of whole years) |
-| `ONLY_TILES` | {len(r['new_tiles'])} tiles | overlap the {r['counties']} {r['label']} counties; {', '.join(r['shared_tiles'])} also overlap but are already in the Kansas export |
+| `ONLY_TILES` | {len(r['new_tiles'])} tiles | {r.get('tile_why') or f"overlap the {r['counties']} {r['label']} counties; {', '.join(r['shared_tiles'])} also overlap but are already in the Kansas export"} |
 | output folder | `MyDrive/MSUGWB/{r['openet_folder']}/` | never mixed with another export |
 
 **Rule before running (round 2 plan):** commit `analysis_plan.md` first. The plan's commit must be older than every
@@ -122,3 +123,17 @@ own checks only: do not open, plot or tabulate it.
 
 build("texas_high_plains", "OpenET_v2_1_Texas_HP_rep.ipynb")
 build("sw_nebraska", "OpenET_v2_1_SW_Nebraska_rep.ipynb")
+
+# Whole-High-Plains extension (Nov27 plan, Task 1; pilot/extension_downloads.md item 1): the tiles with no 2016-2024
+# export whose aquifer area is not already covered by the Kansas, Nebraska or Texas exports (measured 2026-11-29;
+# z13e05n27, z13e05n28 and z13e04n27 left out: they add no aquifer ground). 19 tiles, about 117,600 km2.
+HP_EXT_TILES = ["z13e02n30", "z13e03n23", "z13e03n24", "z13e03n25", "z13e03n26", "z13e03n28", "z13e03n29",
+                "z13e03n30", "z13e03n31", "z13e04n30", "z13e04n31", "z14e01n30", "z14e01n31", "z14e02n31",
+                "z14e03n25", "z14e03n31", "z14e04n28", "z14e04n29", "z14e04n30"]
+build("hp_extension", "OpenET_v2_1_HP_extension.ipynb", dict(
+    short="EXT", label="High Plains extension", counties=0, new_tiles=HP_EXT_TILES, shared_tiles=[],
+    openet_folder="OPENET_v2_1_monthly_30m_tiles_EXT_rep",
+    tile_why="tiles with aquifer area not covered by the Kansas, Nebraska or Texas exports (measured 2026-11-29); "
+             "z13e05n27, z13e05n28 and z13e04n27 left out because they add no aquifer ground",
+    tile_note="                           # REP-EXT: the tiles with aquifer ground outside the Kansas, Nebraska and\n"
+              "                           # Texas exports (Colab notebooks/make_openet_rep_nb.py, measured 2026-11-29)"))
