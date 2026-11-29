@@ -83,3 +83,4 @@ exactness and linear-combination checks, and a README with this plan's commit ha
 
 | Date | Change | Cases rerun |
 |---|---|---|
+| 2026-11-29 (before any draw) | Seeds made per draw so draws can run in parallel and resume: draw r of sample s, error case k uses child stream r of `SeedSequence([20261114, s, k])` (split into an error stream and a correction stream); the Rademacher signs of draw r come from child r of `SeedSequence([20261114, s, 99])`, so all four error cases of a draw share the same baseline (paired across error cases as well as across models and scenarios). | none (no draw had been run) |
