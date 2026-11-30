@@ -487,7 +487,107 @@ stay in the table and are not quoted as detection limits.
 | Texas High Plains | d | uncorrected | share 0.5 | > 30 mm | fail | 0.078 | 0.000 | 0.044 | 0.066 | 0.110 | 0.160 |
 | Texas High Plains | d | uncorrected | share 1.0 | > 30 mm | fail | 0.074 | 0.000 | 0.048 | 0.062 | 0.078 | 0.114 |
 
-## 3. Earlier exploratory analyses of this period (28-29 November; numbers from their own outputs)
+### 2.3 Supporting evidence audit (Table S4; `replication/support_audit.py`, `task2_support/`)
+
+Checked against the Nov27 rules. **Findings:**
+
+- **Zeros.** The KGS points-of-diversion table holds no blanks: every point-year has a number, and about 62% of
+  point-years are 0 acre-feet on 0 acres. A reported zero therefore cannot be told from a missing report in this
+  table. The 2026-11-25 WIMAS models dropped every zero-use unit-year (50,072); the Nov27 rule keeps reported zeros
+  in the withdrawal and acreage models. Refitted with zeros kept (assuming each 0 is a reported zero; Kansas
+  requires annual reports), the withdrawal contrast strengthens from -4.92 to -8.27 acre-feet per unit (20 m minus
+  70 m, per 200 mm deficit; both intervals below zero), because thin-aquifer units more often report no use in
+  drought. Applied depth is unchanged (-2.64 against -2.71 mm; includes zero), as it is defined only on positive
+  acres. Corn units: no thickness effect under either rule.
+- **Applied depth formula** is as required: withdrawal / that year's positive reported acres x 304.8 mm, undefined
+  at zero acres (`wimas_panel.py`); 272 unit-years above 1,000 mm are screened from the depth model only.
+- **Linkage.** 21,205 units (points joined by shared rights); 14,138 with all points in one quarter section;
+  5,615 linked points are absent from the use table. Of 11,728 active one-cell units, 3,331 (28%) report more
+  acres than their quarter section holds (856 more than twice): a diversion point's cell is not its place of use.
+  In the 50-unit hand check, 35 were consistent with mapped irrigation, 9 had acres differing from the map and 6
+  were not on mapped irrigation.
+- **Populations and denominators** of the retention/prevalence results are listed below; every share is a share
+  of selected cells or units, not a cropland-area fraction.
+- **Pumping-ET associations** (WIMAS (b)-(d)) remain exploratory: annual pumping and July-August ET do not
+  identify irrigation efficiency.
+
+WIMAS task 11 under the two zero rules (uncorrected; outcome units):
+
+| zero_rule | sample | outcome | outcome_mean | contrast | lo | hi | n | units | counties | zero_unit_years |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| zeros kept | all units | acres_share | 0.840 | 0.012 | 0.003 | 0.021 | 189410 | 14570 | 37 | 11467 |
+| zeros kept | all units | af | 165.389 | -8.271 | -12.865 | -3.677 | 221234 | 17018 | 37 | 43388 |
+| zeros kept | all units | depth_mm | 337.848 | -2.639 | -8.164 | 2.886 | 177719 | 14568 | 37 | 126 |
+| zeros kept | corn units | acres_share | 0.903 | 0.003 | -0.002 | 0.007 | 73515 | 5655 | 37 | 919 |
+| zeros kept | corn units | af | 223.058 | -1.988 | -7.835 | 3.859 | 74906 | 5762 | 37 | 2327 |
+| zeros kept | corn units | depth_mm | 368.971 | -0.698 | -6.524 | 5.127 | 72545 | 5655 | 37 | 25 |
+| zeros dropped | all units | acres_share | 0.894 | 0.001 | -0.001 | 0.003 | 177593 | 14560 | 37 | 0 |
+| zeros dropped | all units | af | 205.702 | -4.924 | -8.451 | -1.396 | 177593 | 14560 | 37 | 0 |
+| zeros dropped | all units | depth_mm | 338.088 | -2.709 | -8.091 | 2.674 | 177593 | 14560 | 37 | 0 |
+| zeros dropped | corn units | acres_share | 0.915 | -0.001 | -0.004 | 0.002 | 72520 | 5654 | 37 | 0 |
+| zeros dropped | corn units | af | 230.090 | -1.789 | -8.002 | 4.423 | 72520 | 5654 | 37 | 0 |
+| zeros dropped | corn units | depth_mm | 369.099 | -0.818 | -6.465 | 4.829 | 72520 | 5654 | 37 | 0 |
+
+Linkage counts:
+
+| step | n |
+| --- | --- |
+| link rows, 37 study counties | 48783 |
+| IRR, groundwater, A/V right-point pairs | 48030 |
+| points serving more than one right | 7609 |
+| units | 21205 |
+| duplicate point records (dropped, all copies) | 0 |
+| linked points found in the use table | 32565 |
+| linked points NOT in the use table | 5615 |
+| units with a clear one-cell link | 14138 |
+| units with thickness | 17018 |
+| corn units | 5862 |
+| unit-years flagged: missing | 0 |
+| unit-years flagged: zero_use | 50072 |
+| unit-years flagged: use_no_acres | 35 |
+| unit-years flagged: depth_gt_1000 | 272 |
+| clear-link units with any reported acres > 0 | 11728 |
+| ... largest reported acres above the linked quarter section's area | 3331 |
+| ... above 2 x the quarter section's area | 856 |
+| median largest reported acres, active clear-link units | 130 |
+| median quarter-section area (acres) | 160 |
+| 50-unit hand check: consistent | 35 |
+| 50-unit hand check: acres differ from map | 9 |
+| 50-unit hand check: not on mapped irrigation | 6 |
+
+Populations, endpoints and denominators:
+
+| result | population | denominator_unit | n | endpoint | note |
+| --- | --- | --- | --- | --- | --- |
+| extensive drought (a), LANID | cells irrigated (LANID, D04 share) in each of 2011-2013, with thickness | cell | 11862 | irrigated in year t, 2014-2020 (pp of cells) | share of selected cells, not a cropland-area fraction |
+| extensive drought (b), WIMAS | WIMAS units reporting acres > 0 in each of 2011-2013, with thickness and a cell location | unit (points of diversion joined by shared rights) | 13532 | acres > 0 in year t, 2014-2023 (pp of units) | a reported 0 counts as not irrigated; a missing report cannot be told from 0 in the KGS table |
+| extensive margin 2011-2020 S1 | baseline cropland cells of the 2016-2020 analysis (cell-years 2011-2020, A bins) | cell-year | 533731 | share of cells irrigated (LANID), % | share of selected cells, not a cropland-area fraction; within-county effects relative to the 0-10 m bin |
+| extensive margin 2011-2020 S2 | cohort F: cells irrigated in >= 4 of 2006-2010, maps agreeing, not surface-water served | cell-year | 133985 | share of cohort F cells still irrigated, % | share of selected cells, not a cropland-area fraction; within-county effects relative to the 0-10 m bin |
+
+## 3. Whole-High-Plains extension: screening (steps 4.1-4.2; Figure 1; `extension/screen.csv`)
+
+No ET-thickness result of any new county has been examined. Every county overlapping the aquifer was screened on
+ET coverage, wells for thickness validation (>= 2 readings 2016-2024), LANID-irrigated area below 30 m and above
+50 m (Haacker 2015 thickness), and irrigation-source records. Thresholds are PROPOSED, not decided (>= 10 wells,
+>= 10 km2 thin and thick irrigated). **43 non-study counties pass the proposed screen:** Nebraska 13 with ET on
+disk and 23 after the extension export; Colorado 3 and Oklahoma 4 with ET on disk. Kansas's 19 non-study counties
+fail only because the merged well file holds USGS wells alone there (median 0 wells); KGS water levels would change
+that. New Mexico, Wyoming and South Dakota counties fail on wells or thickness contrast.
+
+| STATEFP | et_status | counties | aquifer_km2 | wells | irr_below30_km2 | irr_above50_km2 | pass_proposed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 08 | export ready | 3 | 1129 | 0 | 35 | 0 | 0 |
+| 08 | on disk | 13 | 33361 | 260 | 2832 | 564 | 3 |
+| 20 | on disk | 19 | 10441 | 1 | 795 | 7 | 0 |
+| 31 | export ready | 34 | 52897 | 3594 | 5210 | 6227 | 23 |
+| 31 | on disk | 37 | 77533 | 4722 | 3026 | 12795 | 13 |
+| 35 | export ready | 4 | 896 | 0 | 0 | 0 | 0 |
+| 35 | on disk | 6 | 23220 | 238 | 1599 | 1 | 0 |
+| 40 | on disk | 9 | 19164 | 130 | 621 | 1002 | 4 |
+| 46 | export ready | 7 | 12551 | 124 | 59 | 78 | 0 |
+| 56 | export ready | 6 | 20962 | 6 | 1242 | 152 | 0 |
+
+## 4. Earlier exploratory analyses of this period (28-29 November; numbers from their own outputs)
 
 - **Drought timing** (`replication/drought_timing.py`; results `replication/drought_timing/`): irrigated ET in
   Kansas 2011-15 rose in June-July of dry seasons (+16, +18 mm) and fell below normal by September (-20 mm); in
@@ -502,12 +602,12 @@ stay in the table and are not quoted as detection limits.
   thickness on ET of groundwater-dependent vegetation at fixed depth (ECOSTRESS +0.03 mm/day per 100 m at 0-2 m
   only; SSEBop mostly negative, thin-aquifer GDEs being high-ET edge valleys; OpenET 30 m not significant).
 
-## 4. Still to do (from the Nov27 plan)
+## 5. Still to do (from the Nov27 plan)
 
-- Task 1 extension: OpenET v2.1 for 19 more tiles (May-Sep 2016-2024, about 31 GB; notebook ready), state well
-  data, PLSS, irrigation-source and pumping-limit layers (`pilot/extension_downloads.md`), then screening and the
-  frozen analysis on qualifying regions.
-- Task 2 supporting evidence: audit of Kansas retention/prevalence and WIMAS results (denominators, zeros vs
-  missing, applied depth, linkage).
-- Task 3: Figure 1 (coverage map), Figures S1-S3, Tables S1, S2, S4, captions and the editable docx.
+- Extension step 4.3 (needs the analyst's yes per item): run the OpenET export (19 tiles, May-Sep 2016-2024, about
+  31 GB; `Colab notebooks/OpenET_v2_1_HP_extension.ipynb`); fix the screening thresholds; download for the
+  qualifying regions: Nebraska irrigation-source and pumping-limit (NRD) records, Colorado CDSS and well levels,
+  Oklahoma OWRB levels and permits, KGS water levels for Kansas, PLSS sections outside KS/NE/TX
+  (`pilot/extension_downloads.md`). Step 4.4: cells, thickness (kriging test), then the frozen models a-d.
+- Task 3: Figures S1-S3, Tables S1, S2, captions and the editable docx.
 

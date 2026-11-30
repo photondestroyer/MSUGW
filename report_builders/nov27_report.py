@@ -282,8 +282,46 @@ around 5% (about 3.1-6.9% with 500 valid draws) and coverage is at least 92.5% a
 stay in the table and are not quoted as detection limits.
 """
 
+TEXT_AUDIT = """
+### 2.3 Supporting evidence audit (Table S4; `replication/support_audit.py`, `task2_support/`)
+
+Checked against the Nov27 rules. **Findings:**
+
+- **Zeros.** The KGS points-of-diversion table holds no blanks: every point-year has a number, and about 62% of
+  point-years are 0 acre-feet on 0 acres. A reported zero therefore cannot be told from a missing report in this
+  table. The 2026-11-25 WIMAS models dropped every zero-use unit-year (50,072); the Nov27 rule keeps reported zeros
+  in the withdrawal and acreage models. Refitted with zeros kept (assuming each 0 is a reported zero; Kansas
+  requires annual reports), the withdrawal contrast strengthens from -4.92 to -8.27 acre-feet per unit (20 m minus
+  70 m, per 200 mm deficit; both intervals below zero), because thin-aquifer units more often report no use in
+  drought. Applied depth is unchanged (-2.64 against -2.71 mm; includes zero), as it is defined only on positive
+  acres. Corn units: no thickness effect under either rule.
+- **Applied depth formula** is as required: withdrawal / that year's positive reported acres x 304.8 mm, undefined
+  at zero acres (`wimas_panel.py`); 272 unit-years above 1,000 mm are screened from the depth model only.
+- **Linkage.** 21,205 units (points joined by shared rights); 14,138 with all points in one quarter section;
+  5,615 linked points are absent from the use table. Of 11,728 active one-cell units, 3,331 (28%) report more
+  acres than their quarter section holds (856 more than twice): a diversion point's cell is not its place of use.
+  In the 50-unit hand check, 35 were consistent with mapped irrigation, 9 had acres differing from the map and 6
+  were not on mapped irrigation.
+- **Populations and denominators** of the retention/prevalence results are listed below; every share is a share
+  of selected cells or units, not a cropland-area fraction.
+- **Pumping-ET associations** (WIMAS (b)-(d)) remain exploratory: annual pumping and July-August ET do not
+  identify irrigation efficiency.
+"""
+
+TEXT_EXT = """
+## 3. Whole-High-Plains extension: screening (steps 4.1-4.2; Figure 1; `extension/screen.csv`)
+
+No ET-thickness result of any new county has been examined. Every county overlapping the aquifer was screened on
+ET coverage, wells for thickness validation (>= 2 readings 2016-2024), LANID-irrigated area below 30 m and above
+50 m (Haacker 2015 thickness), and irrigation-source records. Thresholds are PROPOSED, not decided (>= 10 wells,
+>= 10 km2 thin and thick irrigated). **43 non-study counties pass the proposed screen:** Nebraska 13 with ET on
+disk and 23 after the extension export; Colorado 3 and Oklahoma 4 with ET on disk. Kansas's 19 non-study counties
+fail only because the merged well file holds USGS wells alone there (median 0 wells); KGS water levels would change
+that. New Mexico, Wyoming and South Dakota counties fail on wells or thickness contrast.
+"""
+
 TEXT_END = """
-## 3. Earlier exploratory analyses of this period (28-29 November; numbers from their own outputs)
+## 4. Earlier exploratory analyses of this period (28-29 November; numbers from their own outputs)
 
 - **Drought timing** (`replication/drought_timing.py`; results `replication/drought_timing/`): irrigated ET in
   Kansas 2011-15 rose in June-July of dry seasons (+16, +18 mm) and fell below normal by September (-20 mm); in
@@ -298,14 +336,14 @@ TEXT_END = """
   thickness on ET of groundwater-dependent vegetation at fixed depth (ECOSTRESS +0.03 mm/day per 100 m at 0-2 m
   only; SSEBop mostly negative, thin-aquifer GDEs being high-ET edge valleys; OpenET 30 m not significant).
 
-## 4. Still to do (from the Nov27 plan)
+## 5. Still to do (from the Nov27 plan)
 
-- Task 1 extension: OpenET v2.1 for 19 more tiles (May-Sep 2016-2024, about 31 GB; notebook ready), state well
-  data, PLSS, irrigation-source and pumping-limit layers (`pilot/extension_downloads.md`), then screening and the
-  frozen analysis on qualifying regions.
-- Task 2 supporting evidence: audit of Kansas retention/prevalence and WIMAS results (denominators, zeros vs
-  missing, applied depth, linkage).
-- Task 3: Figure 1 (coverage map), Figures S1-S3, Tables S1, S2, S4, captions and the editable docx.
+- Extension step 4.3 (needs the analyst's yes per item): run the OpenET export (19 tiles, May-Sep 2016-2024, about
+  31 GB; `Colab notebooks/OpenET_v2_1_HP_extension.ipynb`); fix the screening thresholds; download for the
+  qualifying regions: Nebraska irrigation-source and pumping-limit (NRD) records, Colorado CDSS and well levels,
+  Oklahoma OWRB levels and permits, KGS water levels for Kansas, PLSS sections outside KS/NE/TX
+  (`pilot/extension_downloads.md`). Step 4.4: cells, thickness (kriging test), then the frozen models a-d.
+- Task 3: Figures S1-S3, Tables S1, S2, captions and the editable docx.
 """
 
 
@@ -333,7 +371,24 @@ def main():
              + md(led, 0), TEXT_T1_MODELS, "Table 2 (uncorrected and corrected share 0.5; fixest SE).\n\n" + md(t2),
              "\nModel rows and absorbed terms:\n\n" + md(info, 0),
              "\nPooled c and d (three confirmatory samples; weights; leave one region out):\n\n" + md(pool),
-             TEXT_WVA, md(wva), TEXT_T2, md(t3, 3), TEXT_T2_INF, md(brk, 3), TEXT_END]
+             TEXT_WVA, md(wva), TEXT_T2, md(t3, 3), TEXT_T2_INF, md(brk, 3)]
+    sup = f"{ROOT}/task2_support"
+    if os.path.exists(f"{sup}/wimas_zero_rule.csv"):
+        z = pd.read_csv(f"{sup}/wimas_zero_rule.csv")[["zero_rule", "sample", "outcome", "outcome_mean", "contrast",
+                                                         "lo", "hi", "n", "units", "counties", "zero_unit_years"]]
+        z.to_csv(f"{TAB}/tableS4_wimas.csv", index=False)
+        parts += [TEXT_AUDIT, "WIMAS task 11 under the two zero rules (uncorrected; outcome units):\n\n" + md(z, 3),
+                  "\nLinkage counts:\n\n" + md(pd.read_csv(f"{sup}/linkage.csv"), 0),
+                  "\nPopulations, endpoints and denominators:\n\n" + md(pd.read_csv(f"{sup}/populations.csv"), 0)]
+    scr = f"{ROOT}/extension/screen.csv"
+    if os.path.exists(scr):
+        s = pd.read_csv(scr, dtype={"GEOID": str, "STATEFP": str})
+        g = s[s.study.isna()].groupby(["STATEFP", "et_status"]).agg(
+            counties=("GEOID", "size"), aquifer_km2=("aquifer_km2", "sum"), wells=("wells", "sum"),
+            irr_below30_km2=("irr_below30_km2", "sum"), irr_above50_km2=("irr_above50_km2", "sum"),
+            pass_proposed=("proposed_screen", "sum")).reset_index()
+        parts += [TEXT_EXT, md(g, 0)]
+    parts.append(TEXT_END)
     with open(f"{ROOT}/RESULTS.md", "w", encoding="utf-8") as fh:
         fh.write("\n".join(parts) + "\n")
     print("wrote RESULTS.md and tables")
