@@ -39,7 +39,7 @@ the Oklahoma panhandle, eastern Colorado along the Kansas line and eastern New M
 | 5 | Colorado groundwater levels | Colorado DWR, CDSS groundwater levels (REST API) | check before download | thickness validation in eastern Colorado | not started |
 | 6 | Oklahoma groundwater levels | OWRB groundwater monitoring (mass measurement) data | check before download | Oklahoma panhandle | not started |
 | 7 | New Mexico, Wyoming, South Dakota groundwater levels | NMBGMR/OSE, Wyoming SEO, SD DANR observation wells | check before download | edge regions; may stay too thin to validate thickness | not started |
-| 8 | Irrigation source (groundwater vs surface water) | CO DWR CDSS irrigated parcels (has supply source); Nebraska DNR / NRD surface-water irrigation and canal layers; Kansas WIMAS source of supply (on disk) | check before download | separate groundwater from surface-water irrigation | not started |
+| 8 | Irrigation source (groundwater vs surface water) | CO DWR CDSS irrigated parcels (has supply source); Nebraska DNR / NRD surface-water irrigation and canal layers; Kansas WIMAS source of supply (on disk) | CO 128.5 MB, OK 15.9 MB (measured) | separate groundwater from surface-water irrigation | **Colorado and Oklahoma done 2026-11-30** (`merged_datasets/extension_downloads_2026-11-30/`, see its SOURCES.md); Nebraska blocked from this network (*.ne.gov refuses connections): fetch from a US network |
 | 9 | Pumping-limit layers | Nebraska NRD allocation rules, Colorado designated basins (CGWC), Oklahoma OWRB, Texas GCD rules (Texas R13 on disk) | small | the limit terms of models a-d | not started |
 
 ## Order
