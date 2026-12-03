@@ -120,7 +120,7 @@ def jobs_for(region, cells, geo, parts):
         v21 = root + "/OPENET_v2_1_monthly_30m_tiles_KS_pilot/{y}/{t}/OPENET_v2_1_monthly_30m_tiles_{t}_{y}_Ogallala.nc"
         path_of = lambda t, y: v21.format(t=t, y=y)            # noqa: E731
     else:
-        r = RG.REGIONS[region]
+        r = RG.ALL[region]
         tiles, years, label = r["new_tiles"] + r["shared_tiles"], RG.YEARS, None
         path_of = lambda t, y: openet_path(root, region, t, y)  # noqa: E731
     jobs = []

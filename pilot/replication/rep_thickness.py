@@ -163,6 +163,48 @@ def twdb_wells(C, counties, max_km, nwis=None):
     return out.drop(columns="swn").reset_index(drop=True)
 
 
+CO_DWR_JSON = ("H:/MSU_GWB/datasets/merged_datasets/extension_downloads_2026-11-30/raw/co_dwr_measurements.json")
+
+
+def co_dwr_wells(C, counties, max_km, nwis=None):
+    """Colorado DWR levels (extension, analyst 2026-11-30): January-April (D22), depth >= 0, one median per well-year
+    within max_km of the counties; Ogallala or untagged wells kept as blank code (D22's HPA-polygon rule); a well-year
+    within 50 m of an NWIS well of the same year is dropped (the NWIS record is kept), as twdb_wells."""
+    import json
+    import geopandas as gpd
+    import pandas as pd
+    from scipy.spatial import cKDTree
+    if not os.path.exists(CO_DWR_JSON):
+        return None
+    rows = []
+    for wid, w in json.load(open(CO_DWR_JSON)).items():
+        aq = str(w.get("aquifers") or "").upper()
+        code = "" if (not aq or "OGALLALA" in aq) else aq
+        for d, dtw in w["m"]:
+            if not d or dtw is None or int(d[5:7]) not in range(1, 5) or int(d[:4]) not in C.WELL_YEARS:
+                continue
+            rows.append((wid, int(d[:4]), float(dtw), w["latitude"], w["longitude"], code))
+    df = pd.DataFrame(rows, columns=["wid", "year", "dtw_ft", "lat", "lon", "aquifer"]).dropna(subset=["lat", "lon"])
+    g = gpd.GeoSeries(gpd.points_from_xy(df.lon, df.lat), crs=4326).to_crs(5070)
+    near = g.within(counties.union_all().buffer(max_km * 1000)).to_numpy()
+    df = df[near].assign(x5070=g.x.to_numpy()[near], y5070=g.y.to_numpy()[near])
+    out = (df.groupby(["wid", "year"]).agg(dtw_ft=("dtw_ft", "median"), x5070=("x5070", "first"),
+                                           y5070=("y5070", "first"), aquifer=("aquifer", "first")).reset_index())
+    out["well_id"] = "CODWR:" + out.wid
+    out["source"] = "Colorado DWR Jan-Apr"
+    n0 = len(out)
+    if nwis is not None and len(nwis):
+        keep = np.ones(len(out), bool)
+        for y, idx in out.groupby("year").groups.items():
+            nw = nwis[nwis.year == y]
+            if len(nw):
+                dist, _ = cKDTree(np.c_[nw.x5070, nw.y5070]).query(np.c_[out.loc[idx, "x5070"], out.loc[idx, "y5070"]])
+                keep[out.index.get_indexer(idx)] = dist > 50.0
+        out = out[keep]
+    print(f"Colorado DWR: {n0} well-years near the counties, {n0 - len(out)} dropped as NWIS duplicates", flush=True)
+    return out.drop(columns="wid").reset_index(drop=True)
+
+
 def usable(wy, d22):
     """D22 aquifer-code rule (blank kept inside the HPA polygon), land surface from GLO30, water-table elevation."""
     import geopandas as gpd
@@ -176,7 +218,8 @@ def usable(wy, d22):
     sites["land_m"] = io.sample_raster("dem", sites.x5070, sites.y5070, "EPSG:5070")
     wy = wy.merge(sites[["well_id", "land_m"]], on="well_id", how="left")
     wy["wte_m"] = wy.land_m - wy.dtw_ft * FT
-    wy["use"] = wy.code_ok & (wy.dtw_ft >= 0) & np.isfinite(wy.land_m)
+    # water table below sea level is impossible here (lowest base at a well 354 m); drops one NWIS typo (s10, 2026-12-02)
+    wy["use"] = wy.code_ok & (wy.dtw_ft >= 0) & np.isfinite(wy.land_m) & (wy.wte_m >= 0)
     return wy
 
 
@@ -184,7 +227,7 @@ def second_base_m(region, cells):
     """The second base surface at the cell centres (m). Nebraska: Haacker AqBase. Texas: TWDB HPAS v2 GAM, Ogallala
     layer: 2020 head minus 2020 saturated thickness (ft, half-mile model cells); NaN where the layer is dry."""
     from ..common import io
-    if region == "sw_nebraska":
+    if region != "texas_high_plains":                 # Nebraska and the extension regions (aquifer-wide layers)
         return cells.haacker_base_m.to_numpy(float)
     r = "H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-23/twdb_hpas_gam/rasters"
     hd = io.sample_raster(f"{r}/hd2020_og.tif", cells.x5070, cells.y5070, "EPSG:5070")
@@ -213,7 +256,8 @@ def main(region):
     # ══════ STEP T-1  wells and cells ══════
     counties = counties_of(region)
     wy = nwis_wells(C, d22, counties, d23["max_km"])
-    tw = twdb_wells(C, counties, d23["max_km"], wy) if region == "texas_high_plains" else None
+    tw = (twdb_wells(C, counties, d23["max_km"], wy) if region == "texas_high_plains"
+          else co_dwr_wells(C, counties, d23["max_km"], wy) if region == "colorado_ext" else None)
     if tw is not None:
         wy = pd.concat([wy, tw], ignore_index=True)
     if necsd:

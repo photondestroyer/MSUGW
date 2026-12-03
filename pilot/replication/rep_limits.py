@@ -22,10 +22,19 @@ NEBRASKA = {"Upper Republican": (1980, 9999, None), "Middle Republican": (1980, 
             "Lower Republican": (2005, 9999, 9.0), "Union Township (Tri-Basin)": (1980, 9999, 9.0)}
 
 
+# nebraska_ext (analyst confirmed 2026-12-01, ne_limits_draft.md): districts with a cap of at most 24 in in force in
+# 2016-2024. Main run: the cap coded over the whole district. Sensitivity "lim0": the four districts whose cap holds
+# only in sub-areas (no boundary layer on disk) set to 0. South Platte caps are 13-16 in by sub-area (16 = largest).
+NE_EXT = {"Lower Republican": (2005, 9999, 9.0), "South Platte": (2009, 9999, 16.0),
+          "North Platte": (2007, 9999, 14.0), "Upper Niobrara-White": (2007, 9999, 13.0),
+          "Lower Platte North": (2015, 9999, 9.0), "Lower Platte South": (2017, 9999, 7.0)}
+NE_EXT_SUBAREA_ONLY = ("North Platte", "Upper Niobrara-White", "Lower Platte North", "Lower Platte South")
+
+
 def _cap_in(name, year):
     if name == "Upper Republican":
         return 12.5 if year >= 2023 else 13.0
-    return (TEXAS.get(name) or NEBRASKA.get(name))[2]
+    return (TEXAS.get(name) or NEBRASKA.get(name) or NE_EXT.get(name))[2]
 
 
 def flags(cells, districts, table, years):
@@ -103,5 +112,63 @@ def main():
     write("kansas_2011_2015", pd.concat(rows, ignore_index=True), cells)
 
 
+EXT_LIMITS = {   # analyst's decisions of 2026-11-30 (analysis_plan.md s10): every cell-year limited
+    "colorado_ext": "Northern High Plains designated basin (analyst's decision; per-acre cap not verified)",
+    "oklahoma_ext": "OWRB permit cap: equal proportionate share x acres; temporary permits 2 ac-ft/acre/yr",
+}
+
+
+def ext():
+    """Extension regions: limit = 1 in every cell-year (constant, so absorbed by the cell effects in models a-d)."""
+    import pandas as pd
+    from .. import config as C
+    from .rep_cells import RES
+    big = f"{C.LOCAL_OUT}/_main/replication"
+    for sample, district in EXT_LIMITS.items():
+        c = pd.read_parquet(f"{big}/{sample}/cells.parquet", columns=["cell_id", "role"])
+        c = c[c.role.isin(["cohort", "rainfed"])]
+        f = pd.concat([pd.DataFrame(dict(cell_id=c.cell_id.to_numpy(), year=y, district=district, limit=True,
+                                         cap_in_per_yr=np.nan)) for y in C.PANEL_YEARS], ignore_index=True)
+        f.to_parquet(f"{big}/{sample}/limits_cell_year.parquet", index=False)
+        os.makedirs(f"{RES}/{sample}", exist_ok=True)
+        f.groupby("year").limit.agg(["size", "sum"]).to_csv(f"{RES}/{sample}/limits_summary.csv")
+        print(sample, len(f), "cell-years, all limited", flush=True)
+
+
+def ne_ext(variant="main"):
+    """nebraska_ext limits by NRD (NE_EXT). variant "main": whole district; "lim0": NE_EXT_SUBAREA_ONLY set to 0.
+    Writes limits_cell_year.parquet (the file the models read) and limits_summary[_lim0].csv."""
+    import geopandas as gpd
+    import pandas as pd
+    from .. import config as C
+    from .rep_cells import RES
+    assert variant in ("main", "lim0")
+    big = f"{C.LOCAL_OUT}/_main/replication/nebraska_ext"
+    cells = pd.read_parquet(f"{big}/cells.parquet", columns=["cell_id", "x5070", "y5070", "role"])
+    cells = cells[cells.role.isin(["cohort", "rainfed"])].reset_index(drop=True)
+    nrd = gpd.read_file(f"{DL}/ne_nrd/nrd_boundaries.geojson").to_crs(5070)[["NRD_Name", "geometry"]]
+    nrd = nrd.rename(columns={"NRD_Name": "name"})
+    assert set(NE_EXT) <= set(nrd.name), set(NE_EXT) - set(nrd.name)
+    table = {k: v for k, v in NE_EXT.items() if variant == "main" or k not in NE_EXT_SUBAREA_ONLY}
+    f = flags(cells, nrd, table, list(C.PANEL_YEARS))
+    f.to_parquet(f"{big}/limits_cell_year.parquet", index=False)
+    role = cells.set_index("cell_id").role
+    s = (f.assign(role=f.cell_id.map(role)).groupby(["year", "role"])
+         .agg(cells=("cell_id", "size"), limited=("limit", "sum")).reset_index())
+    os.makedirs(f"{RES}/nebraska_ext", exist_ok=True)
+    s.to_csv(f"{RES}/nebraska_ext/limits_summary{'' if variant == 'main' else '_lim0'}.csv", index=False)
+    t = f[f.year == f.year.max()].assign(role=lambda t: t.cell_id.map(role),
+                                         district=lambda t: t.district.fillna("(none)"))
+    by = t.groupby(["district", "role"]).limit.agg(["size", "sum"]).unstack(fill_value=0)
+    print(f"nebraska_ext limits ({variant}), last year:\n{by.to_string()}", flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    a = sys.argv[1:]
+    if a == ["ext"]:
+        ext()                                          # Colorado and Oklahoma extension regions
+    elif a[:1] == ["ne_ext"]:
+        ne_ext(*a[1:])                                 # nebraska_ext; optional "lim0"
+    else:
+        main()

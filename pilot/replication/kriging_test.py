@@ -23,7 +23,8 @@ REGIONS = ["texas_high_plains", "sw_nebraska"]
 HONEST_FROM = {"texas_high_plains": 2021, "sw_nebraska": 2017}
 # S contains the earlier levels of every well used to build it (spatial leakage). Only wells FIRST measured after S's
 # year are independent of S; A is judged, and its SE calibrated, on those wells alone.
-S_YEAR = {"texas_high_plains": 2020, "sw_nebraska": 2016}
+S_YEAR = {"texas_high_plains": 2020, "sw_nebraska": 2016,
+          "colorado_ext": 2016, "oklahoma_ext": 2016, "nebraska_ext": 2016}       # extension: Haacker 2016 water table, as Nebraska
 
 
 def surface(region, x, y):

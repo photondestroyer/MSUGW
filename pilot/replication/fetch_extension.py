@@ -16,7 +16,7 @@ RAW = os.path.join(ROOT, "raw")
 CO = ["Republican_Irrigated_FGB.zip", "Div1_Irrigated_Lands_gdb.zip"]
 OK_URL = "https://owrb.csa.ou.edu/server/rest/services/Water_Rights/Water_Rights/MapServer"
 OK_COUNTIES = ["Beaver", "Beckham", "Cimarron", "Dewey", "Ellis", "Harper", "Roger Mills", "Texas", "Woodward"]
-OK_LAYERS = {5: "ok_permitted_groundwater_wells", 6: "ok_dedicated_lands"}
+OK_LAYERS = {5: "ok_permitted_groundwater_wells", 6: "ok_dedicated_lands", 3: "ok_sw_areas_of_use"}
 UA = {"User-Agent": "research-data-fetch (python urllib)"}
 
 
@@ -95,8 +95,75 @@ def compile_gpkg():
     return summ
 
 
+CO_DWR = "https://dwr.state.co.us/Rest/GET/api/v2/groundwater/waterlevels/wells/"
+CO_DWR_COUNTIES = ["ADAMS", "ARAPAHOE", "ELBERT", "KIT CARSON", "LINCOLN", "LOGAN", "MORGAN", "PHILLIPS", "SEDGWICK",
+                   "WASHINGTON", "WELD", "YUMA"]          # within D23's 40 km of the colorado_ext counties
+CO_DROP = ("wellName", "contact")                       # owner / contact names: never stored
+
+
+def co_dwr():
+    """Colorado DWR water-level measurements per county (all years), without owner or contact names."""
+    out = os.path.join(RAW, "co_dwr_waterlevels")
+    os.makedirs(out, exist_ok=True)
+    for c in CO_DWR_COUNTIES:
+        p = os.path.join(out, f"{c.replace(' ', '_').lower()}.json")
+        if os.path.exists(p):
+            continue
+        rows, page = [], 1
+        while True:
+            q = urllib.parse.urlencode(dict(format="json", county=c, pageSize=50000, pageIndex=page))
+            d = json.loads(get(f"{CO_DWR}?{q}"))
+            rows += [{k: v for k, v in r.items() if k not in CO_DROP} for r in d["ResultList"]]
+            if page >= d.get("PageCount", 1):
+                break
+            page += 1
+        assert all(k not in r for r in rows for k in CO_DROP)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(rows, fh)
+        print(c, len(rows), "measurements", flush=True)
+
+
+def co_dwr_measurements(pause=0.3):
+    """Every measurement of the DWR wells whose record overlaps 2011-2024 (one request per well, sequential),
+    joined to the well's location; owner and contact names dropped. Writes co_dwr_measurements.json (resumable)."""
+    import glob
+    import time
+    src = os.path.join(RAW, "co_dwr_waterlevels")
+    p = os.path.join(RAW, "co_dwr_measurements.json")
+    done = json.load(open(p)) if os.path.exists(p) else {}
+    wells = [r for f in sorted(glob.glob(f"{src}/*.json")) for r in json.load(open(f))
+             if (r.get("porEnd") or "")[:4] >= "2011" and (r.get("porStart") or "9")[:4] <= "2024"]
+    for i, w in enumerate(wells):
+        k = str(w["wellId"])
+        if k in done:
+            continue
+        url = f"{CO_DWR.replace('/wells/', '/wellmeasurements/')}?" + urllib.parse.urlencode(
+            dict(format="json", wellId=k, pageSize=5000))
+        for attempt in range(5):                       # the DWR server resets connections now and then
+            try:
+                d = json.loads(get(url))
+                break
+            except OSError as e:
+                print(f"well {k}: {e}; retry in {30 * (attempt + 1)} s", flush=True)
+                json.dump(done, open(p, "w"))
+                time.sleep(30 * (attempt + 1))
+        else:
+            raise RuntimeError(f"DWR well {k} failed 5 times; rerun to resume")
+        done[k] = dict(latitude=w.get("latitude"), longitude=w.get("longitude"), usgsSiteId=w.get("usgsSiteId"),
+                       aquifers=w.get("aquifers"), county=w.get("county"), elevation=w.get("elevation"),
+                       m=[(r.get("measurementDate"), r.get("depthToWater")) for r in d["ResultList"]])
+        if i % 100 == 0:
+            json.dump(done, open(p, "w"))
+            print(f"{i}/{len(wells)} wells", flush=True)
+        time.sleep(pause)
+    json.dump(done, open(p, "w"))
+    print(len(done), "wells,", sum(len(v["m"]) for v in done.values()), "measurements", flush=True)
+
+
 def main():
     os.makedirs(RAW, exist_ok=True)
+    co_dwr()
+    co_dwr_measurements()
     for f in CO:
         p = os.path.join(RAW, f)
         if not os.path.exists(p):

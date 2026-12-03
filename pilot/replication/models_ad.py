@@ -216,6 +216,34 @@ def manifest(samples):
                 files=files)
 
 
+WILD_MAX_G = 12     # enumeration only for the small western-edge samples (analysis_plan s10, 2026-11-30 decision 3)
+
+
+def wild_enum(d, model, effect_col):
+    """Wild cluster bootstrap-t with the null imposed, every Rademacher sign pattern over the county clusters
+    enumerated (2^G fits; only for small G). Returns (p two-sided, patterns, smallest attainable p)."""
+    import itertools
+    from ..common import stats
+    f, X, kept, fe, keep, _ = fit_model(d, model)
+    j = kept.index(effect_col)
+    t0 = f["beta"][j] / f["se"][j]
+    Xr = np.delete(X, j, axis=1)
+    y = d.y.to_numpy(float)
+    fr = stats.fe_ols(y, Xr, fe=fe, cluster=d.county.to_numpy())
+    r0 = fr["resid"]
+    f0 = y - r0
+    cl = np.unique(d.county.to_numpy(), return_inverse=True)[1]
+    G = cl.max() + 1
+    if G > WILD_MAX_G:          # 2^G refits: Nebraska's 32 clusters would need 4.3e9; t(G-1) inference applies there
+        return float("nan"), 2 ** G, float("nan")
+    ts = []
+    for s in itertools.product((-1.0, 1.0), repeat=G):
+        fs = stats.fe_ols(f0 + r0 * np.asarray(s)[cl], X, fe=fe, cluster=d.county.to_numpy())
+        ts.append(fs["beta"][j] / fs["se"][j])
+    ts = np.abs(np.asarray(ts))
+    return float(np.mean(ts >= abs(t0) - 1e-12)), 2 ** G, 2.0 / 2 ** G
+
+
 def selftest():
     """Model d absorbs D x Irr; c does not."""
     import pandas as pd
@@ -274,5 +302,64 @@ def main():
     print(pd.DataFrame(inf).to_string(index=False))
 
 
+def support_ext(samples):
+    """task1_ext/support.csv and support_county.csv for the extension samples (same support() as Task 1)."""
+    import pandas as pd
+    out = OUT.replace("task1", "task1_ext")
+    sup, supc = [], []
+    for sample in samples:
+        a, b = support(sample, PB.design(sample))
+        sup.append(a)
+        supc.append(b)
+    pd.concat(sup).to_csv(f"{out}/support.csv", index=False)
+    pd.concat(supc).to_csv(f"{out}/support_county.csv", index=False)
+    print(pd.concat(sup).round(1).to_string(index=False))
+
+
+def main_ext(samples, tag=""):
+    """Extension samples (descriptive): models a-d as Task 1, plus enumerated wild-cluster p-values; own folder
+    (task1_ext<tag>, e.g. tag "_lim0" for the Nebraska zero-limit sensitivity)."""
+    import pandas as pd
+    from .. import config as C
+    from .. import decisions as Dd
+    from ..core.errors import PipelineStop
+    if C.RUN_MODE != "main":
+        raise PipelineStop("run with PILOT_RUN_MODE=main")
+    out = OUT.replace("task1", "task1_ext" + tag)
+    os.makedirs(out, exist_ok=True)
+    seed = Dd.value("D28")["seed"]
+    res, inf, led, wild = [], [], [], []
+    for i, sample in enumerate(samples):
+        # section 7 rule, as Texas: projected diag(G)/diag(S) above 0.9 -> uncorrected test only (from support_sheet)
+        from .rep_cells import RES
+        sh = pd.read_csv(os.path.join(RES, sample, "support_sheet.csv")).set_index("item").value
+        PB.CORRECT[sample] = float(sh["projected reliability diag(G)/diag(S), Option B"]) <= 0.9
+        print(sample, "corrected versions reported:", PB.CORRECT[sample], flush=True)
+        d = PB.design(sample)
+        led += ledger(sample)
+        r, info, _ = fit_all(sample, d, np.random.default_rng([seed, 100 + i]))
+        res += r
+        inf += info
+        parts = {"a": d[d.irr > 0], "b": d[d.irr == 0], "c": d, "d": d}
+        for m, col in (("a", "Abar_D"), ("b", "Abar_D"), ("c", "Abar_D_Irr"), ("d", "Abar_D_Irr")):
+            p, n, pmin = wild_enum(parts[m].reset_index(drop=True), m, col)
+            wild.append(dict(sample=sample, model=m, coefficient=col, wild_p=p, sign_patterns=n, smallest_p=pmin))
+    for name, t in (("models", pd.DataFrame(res)), ("model_info", pd.DataFrame(inf)), ("ledger", pd.DataFrame(led)),
+                    ("wild_cluster", pd.DataFrame(wild))):
+        t.to_csv(f"{out}/{name}.csv", index=False)
+    u = pd.DataFrame(res)
+    u = u[(u.version == "uncorrected") & (u.se_type == "fixest")]
+    print(u[["sample", "model", "effect", "contrast_mm", "lo_mm", "hi_mm", "n", "counties"]].round(2).to_string(index=False))
+    print(pd.DataFrame(wild).round(3).to_string(index=False))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    tag = next((x[6:] for x in sys.argv[1:] if x.startswith("--tag=")), "")
+    if "--support" in sys.argv:
+        support_ext(a)                    # support counts only (Table 1, Figure 2), no model fits
+    elif a:
+        main_ext(a, tag)                  # extension samples by name, e.g. colorado_ext; --tag=_lim0
+    else:
+        main()

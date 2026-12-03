@@ -31,6 +31,9 @@ def _r(did):
 
 GRID_M = float(_r("R03")["grid_m"])
 CORN_RULE = _r("R04")["corn_test"]                # Texas cohort without the corn test (R04)
+CORN_RULE.setdefault("colorado_ext", True)        # extension: the frozen rule (Kansas, Nebraska)
+CORN_RULE.setdefault("oklahoma_ext", True)
+CORN_RULE.setdefault("nebraska_ext", True)
 DL = "H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-23"
 RES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results",
                    "complete_round_2026_11", "replication")
@@ -67,8 +70,10 @@ def sw_points(region):
     import json
     import geopandas as gpd
     import pandas as pd
-    if region == "sw_nebraska":     # R05: surface-water-right land tracts (polygons), irrigation rights
-        fs = sorted(glob.glob("H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-24/ne_sw_tracts/tracts_*.geojson"))
+    if region in ("sw_nebraska", "nebraska_ext"):     # R05: surface-water-right land tracts, irrigation rights
+        fs = sorted(glob.glob("H:/MSU_GWB/datasets/pilot test/downloaded_2026-11-24/ne_sw_tracts/tracts_*.geojson"
+                              if region == "sw_nebraska" else "H:/MSU_GWB/datasets/merged_datasets/"
+                              "extension_downloads_2026-11-30/raw/ne/sw_tracts_*.geojson"))   # statewide, Colab
         if not fs:
             return None
         t = pd.concat([gpd.read_file(f) for f in fs], ignore_index=True)
@@ -76,6 +81,15 @@ def sw_points(region):
         t = t[t.PurposeOfUse.eq("Irrigation") & t.geometry.notna() & ~t.geometry.is_empty]
         t["geometry"] = t.geometry.make_valid()
         return dict(active=t[t.RightStatus.isin(["Active", "Pending"])][["geometry"]], any=t[["geometry"]])
+    EXT = "H:/MSU_GWB/datasets/merged_datasets/extension_downloads_2026-11-30"
+    if region == "colorado_ext":    # CDSS parcels supplied by surface water (alone or with wells); baseline 2015
+        p = gpd.read_file(f"{EXT}/compiled/irrigation_source_CO_OK.gpkg", layer="co_irrigated_parcels")
+        p = p[p.supply.isin(["surface water only", "both"])]
+        return dict(active=p[p.CAL_YEAR == 2015][["geometry"]], any=p[["geometry"]])
+    if region == "oklahoma_ext":    # OWRB surface-water areas of use (irrigation); active = STATUS active
+        a = gpd.read_file(f"{EXT}/raw/ok_sw_areas_of_use.geojson").to_crs(5070)
+        a = a[a.PRIMARY_PURPOSE.astype(str).str.contains("rrig", case=False)]
+        return dict(active=a[a.STATUS.astype(str).str.contains("activ", case=False)][["geometry"]], any=a[["geometry"]])
     if region != "texas_high_plains":
         return None
     P = f"{DL}/tx_tceq"
@@ -90,6 +104,11 @@ def counties_of(region):
     import glob
     import geopandas as gpd
     from .. import config as C
+    from . import regions as RG
+    if region in RG.EXT_REGIONS:                    # extension counties: Census 2023, by GEOID (screen.csv)
+        g = gpd.read_file(f"zip://{C.LOCAL_DRIVE}/P1_rain_only/_shared/counties/cb_2023_us_county_500k.zip")
+        g = g[g.GEOID.isin(RG.EXT_REGIONS[region]["geoids"])].to_crs(5070)
+        return g.rename(columns={"GEOID": "county", "NAME": "name"})[["county", "name", "geometry"]].reset_index(drop=True)
     g = gpd.read_file(sorted(glob.glob(f"{C.LOCAL_OUT}/_main/counties/*/counties.gpkg"))[-1]).to_crs(5070)
     return g[g.region == region][["county", "name", "geometry"]].reset_index(drop=True)
 
@@ -135,7 +154,20 @@ def texas_cells(counties):
     cells = DEF.build_cells(reg[["FRSTDIVID", "geometry"]])
     cells["county"] = cells.section_id.map(dict(zip(reg.FRSTDIVID, reg.county)))
     cells["source"] = "section"
-    # 805 m grid over the rest of the study counties
+    grid = grid_cells(counties, "TXG", minus=reg)                # 805 m grid over the rest of the study counties
+    cells = pd.concat([cells[GRID_COLS], grid], ignore_index=True)
+    assert cells.cell_id.is_unique
+    return gpd.GeoDataFrame(cells, crs=5070), int(sq.sum()), len(sv)
+
+
+GRID_COLS = ["cell_id", "section_id", "quarter", "county", "source", "area_ha", "regular", "geometry"]
+
+
+def grid_cells(counties, prefix, minus=None):
+    """805 m EPSG:5070 grid (R03) clipped to the counties, less the `minus` polygons; cell_id prefix+ix_iy_county."""
+    import geopandas as gpd
+    import shapely
+    from .. import definitions as DEF
     x0, y0, x1, y1 = counties.total_bounds
     xs = np.arange(np.floor(x0 / GRID_M) * GRID_M, x1, GRID_M)
     ys = np.arange(np.floor(y0 / GRID_M) * GRID_M, y1, GRID_M)
@@ -144,16 +176,14 @@ def texas_cells(counties):
                             geometry=shapely.box(X.ravel(), Y.ravel(), X.ravel() + GRID_M, Y.ravel() + GRID_M),
                             crs=5070)
     grid = gpd.overlay(grid, counties[["county", "geometry"]], how="intersection", keep_geom_type=True)
-    grid = gpd.overlay(grid, reg[["geometry"]], how="difference", keep_geom_type=True)
+    if minus is not None:
+        grid = gpd.overlay(grid, minus[["geometry"]], how="difference", keep_geom_type=True)
     grid = grid[grid.geometry.area > 1.0].reset_index(drop=True)
-    grid["cell_id"] = "TXG" + grid.ix.astype(str) + "_" + grid.iy.astype(str) + "_" + grid.county.astype(str)
+    grid["cell_id"] = prefix + grid.ix.astype(str) + "_" + grid.iy.astype(str) + "_" + grid.county.astype(str)
     grid["section_id"], grid["quarter"], grid["source"] = "", "", "grid"
     grid["area_ha"] = grid.geometry.area / 1e4
     grid["regular"] = DEF.cell_regular(grid.area_ha.to_numpy())
-    cols = ["cell_id", "section_id", "quarter", "county", "source", "area_ha", "regular", "geometry"]
-    cells = pd.concat([cells[cols], grid[cols]], ignore_index=True)
-    assert cells.cell_id.is_unique
-    return gpd.GeoDataFrame(cells, crs=5070), int(sq.sum()), len(sv)
+    return grid[GRID_COLS]
 
 
 def attributes_and_labels(ctx, cells, tiles, corn_rule=True, sw=None):
@@ -320,10 +350,14 @@ def main(region):
     elif region == "texas_high_plains":
         cells, n_sq, n_src = texas_cells(counties)
         note = f"{n_src} survey polygons in the {len(counties)} counties, {n_sq} regular one-mile squares quartered"
+    elif region in RG.EXT_REGIONS:                  # extension: the 805 m grid only (analyst, 2026-11-30)
+        import geopandas as gpd
+        cells = gpd.GeoDataFrame(grid_cells(counties, RG.EXT_REGIONS[region]["short"] + "G"), crs=5070)
+        note = f"805 m grid over the {len(counties)} counties"
     else:
         raise SystemExit(f"unknown region {region!r}")
     ctx.log.info("%s: %s", region, note)
-    r = RG.REGIONS[region]
+    r = RG.ALL[region]
     sw = sw_points(region)
     ctx.log.info("D09 source: %s", "none yet" if sw is None else
                  {k: len(v) for k, v in sw.items()} if isinstance(sw, dict) else f"{len(sw)} points")

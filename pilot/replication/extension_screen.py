@@ -10,7 +10,7 @@ Per county overlapping the High Plains aquifer (Census 2023 counties x hp_bound2
   irrigated area by thickness: 1 km grid of gde_buffer (LANID irrigated share, any of 2005-2020 every third year)
                 x Haacker 2015 saturated thickness (gde_thickness thk.npz): km2 below 30 m, 30-50 m, above 50 m
   source_info   state-level status of groundwater/surface-water irrigation records
-Proposed screen (NOT decided; for the analyst): ET on disk or in the export, >= 10 wells, >= 10 km2 irrigated below
+Screen (thresholds chosen by the analyst on 2026-11-30, as proposed): ET on disk or in the export, >= 10 wells, >= 10 km2 irrigated below
 30 m and >= 10 km2 above 50 m, irrigation-source records available or obtainable.
 Writes pilot/results/nov27_plan/extension/{screen.csv, README.md} and figures/fig1_coverage.png.
 Run:  PILOT_RUN_MODE=main python -m pilot.replication.extension_screen
@@ -113,7 +113,7 @@ def main():
     summ = t.groupby(["STATEFP", "et_status"]).agg(counties=("GEOID", "size"), aquifer_km2=("aquifer_km2", "sum"),
                                                    pass_proposed=("proposed_screen", "sum")).reset_index()
     with open(f"{OUT}/README.md", "w", encoding="utf-8") as fh:
-        fh.write("# Extension screening (steps 4.1-4.2; no ET read)\n\n" + __doc__ + "\n\nProposed thresholds: "
+        fh.write("# Extension screening (steps 4.1-4.2; no ET read)\n\n" + __doc__ + "\n\nThresholds (analyst, 2026-11-30): "
                  + json.dumps(PROPOSED) + "\n\n## Non-study counties by state and ET status\n\n```\n"
                  + summ.round(0).to_string(index=False) + "\n```\n\nStudy counties: "
                  + str(int((co.study != "").sum())) + "; aquifer counties in total: " + str(len(co)) + "\n")
@@ -124,34 +124,26 @@ def figure(co, hp, s0, thk):
     import geopandas as gpd
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
-    from report_builders.report_figures import BLUE, GREY, INK2, fig, save
-    f, axs = fig("Figure 1. High Plains aquifer: thickness, study coverage and extension status",
-                 "Left: saturated thickness 2015 (Haacker et al., 1 km), study counties outlined. Right: county "
-                 "status; no ET-thickness result of a new county examined", ncols=2)
+    from report_builders.report_figures import INK2, fig, save
+    f, ax = fig("High Plains aquifer: saturated thickness and study counties",
+                "Saturated thickness 2015 (Haacker et al., 1 km); study counties outlined")
     hp4 = gpd.GeoSeries([hp], crs=5070).to_crs(4326)
     ext = [s0["lon"].min(), s0["lon"].max(), s0["lat"].min(), s0["lat"].max()]
-    im = axs[0].imshow(np.clip(thk, 0, 150), extent=ext, cmap="Blues", origin="upper")
-    plt.colorbar(im, ax=axs[0], shrink=0.7, label="thickness (m), clipped at 150")
+    ax.set_position([0.28, 0.07, 0.44, 0.80])      # map centred under the title (tall map in a 16:9 page)
+    im = ax.imshow(np.clip(thk, 0, 150), extent=ext, cmap="Blues", origin="upper")
+    plt.colorbar(im, cax=f.add_axes([0.74, 0.22, 0.012, 0.50]), label="thickness (m), clipped at 150")
     co4 = co.to_crs(4326)
-    co4[co4.study != ""].boundary.plot(ax=axs[0], color="#e4572e", lw=0.8)
-    cat = np.select([co4.study != "", co4.proposed_screen & (co4.et_status == "on disk"),
-                     co4.proposed_screen & (co4.et_status == "export ready"), co4.et_status != "none"],
-                    ["study", "candidate, ET on disk", "candidate, ET after export", "ET but fails proposed screen"],
-                    "no ET export")
-    colors = {"study": "#e4572e", "candidate, ET on disk": BLUE, "candidate, ET after export": "#8fbbe8",
-              "ET but fails proposed screen": "#bdbdbd", "no ET export": "#ececec"}
-    co4.assign(c=[colors[x] for x in cat]).plot(ax=axs[1], color=[colors[x] for x in cat], edgecolor="white", lw=0.3)
-    for ax in axs:
-        hp4.boundary.plot(ax=ax, color=INK2, lw=0.8)
-        ax.set_xlim(ext[0], ext[1])
-        ax.set_ylim(ext[2], ext[3])
-        ax.set_aspect(1.25)
-        ax.set_xticks([])
-        ax.set_yticks([])
-    axs[1].legend(handles=[Patch(color=v, label=k) for k, v in colors.items()], loc="center left",
-                  bbox_to_anchor=(1.0, 0.5), fontsize=9, frameon=False)
-    save(f, f"{os.path.abspath(ROOT)}/figures/fig1_coverage.png", "Counties: Census 2023. Aquifer: USGS hp_bound2010. "
-         "Irrigation: LANID. Proposed screen not decided (see extension/README.md). Gray border: aquifer boundary.")
+    co4[co4.study != ""].boundary.plot(ax=ax, color="#e4572e", lw=0.8)
+    hp4.boundary.plot(ax=ax, color=INK2, lw=0.8)
+    ax.set_xlim(ext[0], ext[1])
+    ax.set_ylim(ext[2], ext[3])
+    ax.set_aspect(1.25)
+    ax.set_axis_off()                       # a map: no ticks, spines or grid
+    ax.legend(handles=[Patch(facecolor="none", edgecolor="#e4572e", label="study counties"),
+                       Patch(facecolor="none", edgecolor=INK2, label="aquifer boundary")],
+              loc="upper right", bbox_to_anchor=(0.0, 1.0), fontsize=10, frameon=False)
+    save(f, f"{os.path.abspath(ROOT)}/figures/fig1_coverage.png", "Counties: Census 2023. Aquifer: USGS "
+         "hp_bound2010. Thickness: Haacker et al. (2016), 2015 surface.", tight=False)
 
 
 if __name__ == "__main__":

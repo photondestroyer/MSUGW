@@ -32,6 +32,38 @@ REGIONS = {
         shared_tiles=["z14e01n28", "z14e02n28"],
         box=(-104.08, 38.50, -97.17, 43.25)),
 }
+# Whole-High-Plains extension (Nov27 plan step 4.4; analysis_plan.md s10, 2026-11-30): counties passing the screen,
+# cells on the 805 m grid; tiles already on disk in other exports, so each tile names its folder. Colorado and
+# Oklahoma are built apart (own surface-water records and thickness) and modelled as one "western edge" sample.
+EXT_REGIONS = {
+    "colorado_ext": dict(
+        label="NE Colorado (extension)", short="CO", counties=3, geoids=["08095", "08121", "08125"],
+        tile_folders={"z13e04n28": "OPENET_v2_1_monthly_30m_tiles_NE_rep", "z13e04n29": "OPENET_v2_1_monthly_30m_tiles_NE_rep",
+                      "z14e01n28": KS_OPENET, "z14e01n29": "OPENET_v2_1_monthly_30m_tiles_NE_rep"}),
+    "oklahoma_ext": dict(
+        label="Oklahoma panhandle (extension)", short="OK", counties=4, geoids=["40007", "40025", "40045", "40139"],
+        tile_folders={"z13e04n26": "OPENET_v2_1_monthly_30m_tiles_TX_rep", "z13e05n26": "OPENET_v2_1_monthly_30m_tiles_TX_rep",
+                      "z14e01n26": KS_OPENET, "z14e02n25": "OPENET_v2_1_monthly_30m_tiles_TX_rep",
+                      "z14e02n26": KS_OPENET, "z14e03n26": KS_OPENET}),
+    # Nebraska's 36 screened counties outside SW Nebraska; surface water from the statewide DNR tracts (Colab
+    # fetch, 2026-11-30), R05 as SW Nebraska. Short "NX" keeps its grid ids apart from SW Nebraska's.
+    "nebraska_ext": dict(
+        label="Nebraska (extension)", short="NX", counties=36,
+        geoids=["31001", "31003", "31007", "31013", "31023", "31031", "31033", "31035", "31037", "31039", "31045",
+                "31053", "31059", "31069", "31079", "31081", "31083", "31095", "31099", "31103", "31105", "31107",
+                "31119", "31121", "31123", "31125", "31139", "31141", "31143", "31151", "31159", "31161", "31165",
+                "31167", "31169", "31179"],
+        tile_folders={**{t: "OPENET_v2_1_monthly_30m_tiles_EXT_rep" for t in (
+                          "z13e03n29", "z13e03n30", "z13e04n30", "z13e04n31", "z14e01n30", "z14e01n31", "z14e02n31",
+                          "z14e04n28", "z14e04n29", "z14e04n30")},
+                      **{t: "OPENET_v2_1_monthly_30m_tiles_NE_rep" for t in (
+                          "z13e04n29", "z14e01n29", "z14e02n29", "z14e02n30", "z14e03n29", "z14e03n30")},
+                      "z14e02n28": KS_OPENET, "z14e03n28": KS_OPENET}),
+}
+for _r in EXT_REGIONS.values():
+    _r.update(new_tiles=sorted(_r["tile_folders"]), shared_tiles=[], openet_folder=None)
+ALL = {**REGIONS, **EXT_REGIONS}
+
 # One SMAP run for both regions: each daily granule is global, so run time follows the days, not the box.
 SMAP_BOX = (min(r["box"][0] for r in REGIONS.values()), min(r["box"][1] for r in REGIONS.values()),
             max(r["box"][2] for r in REGIONS.values()), max(r["box"][3] for r in REGIONS.values()))

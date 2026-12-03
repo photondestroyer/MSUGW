@@ -27,7 +27,9 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 
 
 def openet_path(root, region, tile, year):
-    folder = RG.REGIONS[region]["openet_folder"] if tile in RG.REGIONS[region]["new_tiles"] else RG.KS_OPENET
+    r = RG.ALL[region]
+    folder = (r["tile_folders"][tile] if "tile_folders" in r
+              else r["openet_folder"] if tile in r["new_tiles"] else RG.KS_OPENET)
     return f"{root}/{folder}/{year}/{tile}/OPENET_v2_1_monthly_30m_tiles_{tile}_{year}_Ogallala.nc"
 
 

@@ -236,7 +236,7 @@ def reliability(region, d, option, rs):
                 rho_water=rho_w, rho_base=rho_b), cg
 
 
-def main():
+def main(regions=REGIONS):
     import json
     import pandas as pd
     from scipy import stats as st
@@ -256,7 +256,7 @@ def main():
     vc_irr = {k[4:]: v for k, v in cal.items() if k.startswith("irr_")}
     vc_rf = {k[8:]: v for k, v in cal.items() if k.startswith("rainfed_")}
 
-    for region in REGIONS:
+    for region in regions:
         # ══════ STEP SS-2  design, cells, counties, dry county-years ══════
         d, w = region_design(region)
         out = f"{RES}/{region}"
@@ -311,4 +311,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or REGIONS)          # extension regions by name, e.g. colorado_ext
