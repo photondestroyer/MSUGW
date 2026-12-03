@@ -21,17 +21,17 @@ Writes  H:/MSU_GWB/pilot_out/_main/replication/<region>/thickness_cell_year.parq
 Run:    PILOT_RUN_MODE=main python -m pilot.replication.rep_thickness sw_nebraska|texas_high_plains
 
 
-Usable well-years 13323 (1605 wells); years kriged [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024].
-Held-out RMSE: well locations 8.69 m, whole years 2.02 m.
+Usable well-years 13322 (1604 wells); years kriged [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024].
+Held-out RMSE: well locations 2.43 m, whole years 2.10 m.
 Base SE by county (m): median 7.2, range 4.1-10.5.
-Thirds cut on 6880 cohort cells: 66.1 m and 116.8 m; SE limit (R09) 15.0 m.
+Thirds cut on 6880 cohort cells: 66.2 m and 117.0 m; SE limit (R09) 15.0 m.
 
                                                        target  target_value    observed
 cohort cells within 8 km of a measured well, worst panel year           0.6    0.654215
       counties with >= 50 cells in both thin and thick thirds          15.0    1.000000
-                            thin-to-thick difference / its SE           3.0    7.241366
-             cohort cell-years with poor thickness (excluded)           NaN    0.205669
-                cohort cells with a usable mean A (2016-2024)           NaN 6736.000000
+                            thin-to-thick difference / its SE           3.0    7.303353
+             cohort cell-years with poor thickness (excluded)           NaN    0.112016
+                cohort cells with a usable mean A (2016-2024)           NaN 6763.000000
 
             product  year    n  median_diff_m  mad_m
 Haacker water table  2011 9495          -0.22   0.89
@@ -42,16 +42,16 @@ Haacker water table  2015 9495          -0.39   0.69
 Haacker water table  2016 9495          -0.32   0.55
 
 county       name  cells  A_min  A_median  A_max  under_30m  over_50m  thin  middle  thick  has_both_thirds
- 31029      Chase   1041   28.3      64.4  113.8          3       882   581     460      0            False
- 31041     Custer   1146  106.2     168.9  193.9          0      1146     0      21   1125            False
- 31047     Dawson    729   83.6     125.9  165.4          0       729     0     245    484            False
- 31057      Dundy    444    0.2      49.8   88.2        117       220   404      40      0            False
- 31063   Frontier    184   28.5      65.9  125.6          1       132    94      81      9            False
+ 31029      Chase   1041   28.2      64.2  113.7          3       879   583     458      0            False
+ 31041     Custer   1154  106.2     168.5  193.9          0      1154     0      16   1138            False
+ 31047     Dawson    749   83.6     126.4  165.4          0       749     0     246    503            False
+ 31057      Dundy    444    0.2      49.7   88.0        120       220   402      42      0            False
+ 31063   Frontier    184   28.5      65.9  125.5          1       132    92      83      9            False
  31065     Furnas     52    0.5      22.9   53.1         41         3    52       0      0            False
- 31073     Gosper    311   13.9      95.2  155.1         22       254   102     141     68             True
- 31085      Hayes    314   16.8      71.2  123.9          8       222   144     163      7            False
- 31087  Hitchcock     57    1.2      21.0   42.0         49         0    57       0      0            False
- 31101      Keith    507   19.6      55.8  156.0         13       316   399     105      3            False
- 31111    Lincoln   1048   71.8     115.7  174.8          0      1048     0     536    512            False
- 31135    Perkins    834   16.0      70.8  105.9         21       687   346     488      0            False
+ 31073     Gosper    311   13.8      95.2  155.1         22       254   102     141     68             True
+ 31085      Hayes    314   16.8      71.1  123.9          8       222   144     163      7            False
+ 31087  Hitchcock     56    3.0      21.0   41.9         48         0    56       0      0            False
+ 31101      Keith    507   19.7      55.7  155.3         13       314   400     104      3            False
+ 31111    Lincoln   1048   71.7     115.6  174.8          0      1048     0     540    508            False
+ 31135    Perkins    834   15.9      70.6  105.8         21       685   347     487      0            False
  31145 Red Willow     69    5.0      18.2   32.3         66         0    69       0      0            False

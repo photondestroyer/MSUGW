@@ -12,13 +12,13 @@ Per county overlapping the High Plains aquifer (Census 2023 counties x hp_bound2
   irrigated area by thickness: 1 km grid of gde_buffer (LANID irrigated share, any of 2005-2020 every third year)
                 x Haacker 2015 saturated thickness (gde_thickness thk.npz): km2 below 30 m, 30-50 m, above 50 m
   source_info   state-level status of groundwater/surface-water irrigation records
-Proposed screen (NOT decided; for the analyst): ET on disk or in the export, >= 10 wells, >= 10 km2 irrigated below
+Screen (thresholds chosen by the analyst on 2026-11-30, as proposed): ET on disk or in the export, >= 10 wells, >= 10 km2 irrigated below
 30 m and >= 10 km2 above 50 m, irrigation-source records available or obtainable.
 Writes pilot/results/nov27_plan/extension/{screen.csv, README.md} and figures/fig1_coverage.png.
 Run:  PILOT_RUN_MODE=main python -m pilot.replication.extension_screen
 
 
-Proposed thresholds: {"min_wells": 10, "min_thin_km2": 10, "min_thick_km2": 10}
+Thresholds (analyst, 2026-11-30): {"min_wells": 10, "min_thin_km2": 10, "min_thick_km2": 10}
 
 ## Non-study counties by state and ET status
 

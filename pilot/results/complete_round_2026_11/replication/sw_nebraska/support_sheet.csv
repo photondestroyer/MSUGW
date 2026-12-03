@@ -1,17 +1,17 @@
 item,value
-cohort cells with usable thickness,6736
-rainfed cells with usable thickness,2347
-cell-years in the Option B design,66259
+cohort cells with usable thickness,6763
+rainfed cells with usable thickness,2348
+cell-years in the Option B design,74180
 counties (clusters) with cohort cells,13
 "dry county-years, all counties 2016-2024",35
 dry county-years in counties with cohort cells,35
-cohort cells with mean A < 30 m,341
-cohort cells with mean A > 50 m,5639
-"projected reliability diag(G)/diag(S), Option B",0.029797126458303565
-"smallest eigenvalue of S - G, Option B",85821662.79330347
-"projected reliability diag(G)/diag(S), Option A",0.2043145970727444
-"smallest eigenvalue of S - G, Option A",241969452.8152537
-"projected 95% half-width, Option B (median, mm)",10.10149572264351
-"projected 95% half-width, Option B (10th-90th pct, mm)",6.09-18.77
-"projected 95% half-width, Option A (median, mm)",9.825235822375003
-"projected 95% half-width, Option A (10th-90th pct, mm)",6.15-13.61
+cohort cells with mean A < 30 m,343
+cohort cells with mean A > 50 m,5660
+"projected reliability diag(G)/diag(S), Option B",0.030696050958658745
+"smallest eigenvalue of S - G, Option B",86781539.72718874
+"projected reliability diag(G)/diag(S), Option A",0.20467846761749647
+"smallest eigenvalue of S - G, Option A",246937014.44971636
+"projected 95% half-width, Option B (median, mm)",10.336343695333987
+"projected 95% half-width, Option B (10th-90th pct, mm)",5.55-18.35
+"projected 95% half-width, Option A (median, mm)",9.547746816313193
+"projected 95% half-width, Option A (10th-90th pct, mm)",6.12-14.45
